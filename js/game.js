@@ -116,7 +116,7 @@
       if (plate.past) list.push(sceneImg(plate.past));
       return list;
     }, []);
-    return imgs.every(imgReady) && imgReady(SPR.qy) && imgReady(SPR.player);
+    return imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
   }
   function spriteFor(e) {
     if (e.kind === "silhouette" && !state.revealed.has(e.id)) return SPR.blade;
@@ -474,7 +474,7 @@
   }
 
   function showClue(c, first) {
-    const opt = { tag: "【" + c.name + "】", color: "#404040", keyword: c.keyword };
+    const opt = { tag: "【" + c.name + "】", color: "#404040", keyword: c.keyword, image: clueSrc(c.id) };
     let text = c.text || "";
     if (c.code) {
       opt.lead = c.text;
@@ -527,7 +527,8 @@
       if (opt.keyword) body = body.split(esc(opt.keyword)).join("<strong>" + esc(opt.keyword) + "</strong>");
     }
     if (opt.tail) body += esc(opt.tail);
-    el.dlgText.innerHTML = (tag ? `<span class="tag" style="color:${color}">${esc(tag)}</span> ` : "") +
+    const photo = opt.image ? `<img class="clue-photo" src="${esc(opt.image)}" alt="">` : "";
+    el.dlgText.innerHTML = photo + (tag ? `<span class="tag" style="color:${color}">${esc(tag)}</span> ` : "") +
       `<span style="color:${opt.colorBody || "#241c16"}">${body}</span>`;
     el.dlgBtns.innerHTML = "";
     for (const b of buttons) {
@@ -558,6 +559,16 @@
   function toggleBook() {
     if (state.book) closeBook();
     else openBook();
+  }
+  function clueSrc(id) {
+    const n = String(Number(String(id).replace(/\D/g, ""))).padStart(2, "0");
+    return "assets/clues/clue_" + n + ".png";
+  }
+  const CLUE_IMG = {};
+  for (let i = 1; i <= 20; i++) {
+    const img = new Image();
+    img.src = clueSrc("T" + i);
+    CLUE_IMG["T" + i] = img;
   }
   function iconSvg(shape, size) {
     const s = size || 40;
@@ -608,7 +619,7 @@
       const found = state.clues.has(c.id);
       const n = i + 1;
       if (!found) return `<button type="button" class="tile miss" disabled><i>${n}</i><b>?</b><em>尚未找到</em></button>`;
-      return `<button type="button" class="tile${state.bagId === c.id ? " on" : ""}" data-clue="${esc(c.id)}"><i>${n}</i>${iconSvg(c.shape, 36)}<span>${esc(c.name)}</span></button>`;
+      return `<button type="button" class="tile${state.bagId === c.id ? " on" : ""}" data-clue="${esc(c.id)}"><i>${n}</i><img class="clue-thumb" src="${clueSrc(c.id)}" alt=""><span>${esc(c.name)}</span></button>`;
     }).join("");
     const c = state.bagId ? clueById(state.bagId) : null;
     let detail = `<div class="detail"><p>點左邊已經找到的物件，在這裡重讀。</p></div>`;
@@ -622,7 +633,7 @@
       const box = c.keyword
         ? `<div class="dragbox"><p>描述裡標出的字是關鍵字。把它拖到「人物檔案」對應的格子；填錯會彈回去。</p>${kwChip(c)}</div>`
         : "";
-      detail = `<div class="detail"><div class="bigicon">${iconSvg(c.shape, 72)}</div><h3>${esc(c.name)}</h3><div class="where">線索 ${c.id.slice(1)}・${esc(c.place)}（${era}）・${esc(c.where)}</div><p>${body}</p>${box}</div>`;
+      detail = `<div class="detail"><div class="bigicon"><img class="clue-big" src="${clueSrc(c.id)}" alt=""></div><h3>${esc(c.name)}</h3><div class="where">線索 ${c.id.slice(1)}・${esc(c.place)}（${era}）・${esc(c.where)}</div><p>${body}</p>${box}</div>`;
     }
     return `<div class="sheet bag"><div class="colscroll"><div class="tiles">${tiles}</div></div><div class="colscroll">${detail}</div></div>`;
   }
@@ -1161,10 +1172,7 @@
     ctx.translate(-state.px, -state.py);
     ctx.fillStyle = baseColor();
     ctx.fillRect(0, 0, L.w, L.h);
-    for (const g of L.grounds || []) {
-      ctx.fillStyle = g.color;
-      ctx.fillRect(g.x, g.y, g.w, g.h);
-    }
+    for (const g of L.grounds || []) drawGround(g, mode);
     for (const plate of L.plates || []) {
       const usePast = mode === "past" && plate.past;
       drawPlateImage(sceneImg(usePast ? plate.past : plate.present), plate, usePast ? plate.pastSrc : plate.presentSrc);
@@ -1196,6 +1204,24 @@
       d[i + 2] = y;
     }
     s.putImageData(image, 0, 0);
+  }
+  function drawGround(g, mode) {
+    const img = sceneImg(mode === "past" && g.past ? g.past : g.image);
+    const src = mode === "past" && g.pastSrc ? g.pastSrc : g.src;
+    if (!imgReady(img) || !src) {
+      ctx.fillStyle = g.color || "#5c5348";
+      ctx.fillRect(g.x, g.y, g.w, g.h);
+      return;
+    }
+    const sw = src[2];
+    const sh = src[3];
+    for (let y = 0; y < g.h; y += sh) {
+      for (let x = 0; x < g.w; x += sw) {
+        const dw = Math.min(sw, g.w - x);
+        const dh = Math.min(sh, g.h - y);
+        ctx.drawImage(img, src[0], src[1], dw, dh, g.x + x, g.y + y, dw, dh);
+      }
+    }
   }
   function drawPlateImage(img, plate, src) {
     ctx.fillStyle = "#d7cbb6";
@@ -1516,65 +1542,35 @@
       ctx.strokeStyle = "rgba(143,47,44,0.85)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, 20, 0, Math.PI * 2);
+      ctx.arc(e.x, e.y, e.clueId ? 30 : 20, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
-  function drawClueShape(e, hot) {
+  function drawClueShape(e) {
     const found = e.clueId && state.clues.has(e.clueId);
-    if (e.shape === "book") {
-      ctx.fillStyle = "#7a3030";
-      ctx.fillRect(e.x - 11, e.y - 14, 22, 28);
-      ctx.fillStyle = "#f2e2c4";
-      ctx.fillRect(e.x - 7, e.y - 10, 14, 20);
-    } else if (e.shape === "paper") {
+    const img = CLUE_IMG[e.clueId];
+    const long = 48;
+    let w = long;
+    let h = long;
+    if (imgReady(img) && img.height) {
+      const aspect = img.width / img.height;
+      if (aspect >= 1) h = long / aspect;
+      else w = long * aspect;
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y + h * 0.42, Math.max(8, w * 0.32), 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, e.x - w / 2, e.y - h / 2, w, h);
+    } else {
       ctx.fillStyle = "#f7f3e8";
-      ctx.fillRect(e.x - 12, e.y - 16, 24, 32);
-      ctx.strokeStyle = "#b9a88a";
-      ctx.strokeRect(e.x - 12, e.y - 16, 24, 32);
-      ctx.strokeStyle = "#c8b89a";
-      ctx.beginPath();
-      ctx.moveTo(e.x - 7, e.y - 6); ctx.lineTo(e.x + 7, e.y - 6);
-      ctx.moveTo(e.x - 7, e.y); ctx.lineTo(e.x + 7, e.y);
-      ctx.moveTo(e.x - 7, e.y + 6); ctx.lineTo(e.x + 4, e.y + 6);
-      ctx.stroke();
-    } else if (e.shape === "card" || e.shape === "letter") {
-      ctx.fillStyle = e.shape === "letter" ? "#f7f1e4" : "#f3e6c8";
-      ctx.fillRect(e.x - 10, e.y - 14, 20, 26);
-      ctx.strokeStyle = "#a08060";
-      ctx.strokeRect(e.x - 10, e.y - 14, 20, 26);
-    } else if (e.shape === "cloth") {
-      ctx.fillStyle = "#243028";
-      ctx.fillRect(e.x - 14, e.y - 12, 28, 22);
-      ctx.fillStyle = "#c4553a";
-      ctx.fillRect(e.x - 4, e.y - 4, 8, 8);
-    } else if (e.shape === "crate") {
-      ctx.fillStyle = "#7a5a34";
-      ctx.fillRect(e.x - 16, e.y - 12, 32, 24);
-      ctx.strokeStyle = "#3a2a18";
-      ctx.strokeRect(e.x - 16, e.y - 12, 32, 24);
-    } else if (e.shape === "knife") {
-      ctx.fillStyle = "#6a5438";
-      ctx.fillRect(e.x - 3, e.y - 2, 6, 16);
-      ctx.fillStyle = "#b7b2a4";
-      ctx.beginPath();
-      ctx.moveTo(e.x - 3, e.y - 2);
-      ctx.lineTo(e.x + 3, e.y - 2);
-      ctx.lineTo(e.x + 1, e.y - 22);
-      ctx.lineTo(e.x - 1, e.y - 22);
-      ctx.fill();
-    } else if (e.shape === "cushion") {
-      ctx.fillStyle = found ? "#b08968" : "#a86448";
-      ctx.beginPath();
-      ctx.ellipse(e.x, e.y, 14, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(e.x - 10, e.y - 12, 20, 24);
     }
-    if (e.clueId) {
+    if (found) {
       ctx.beginPath();
-      ctx.arc(e.x, e.y, 18, 0, Math.PI * 2);
-      ctx.strokeStyle = found ? "#2f9e4f" : "rgba(166,132,61,0.0)";
-      ctx.lineWidth = found ? 3 : 0;
-      if (found) ctx.stroke();
+      ctx.arc(e.x, e.y, 30, 0, Math.PI * 2);
+      ctx.strokeStyle = "#2f9e4f";
+      ctx.lineWidth = 3;
+      ctx.stroke();
     }
   }
   function drawActor(e) {
@@ -2534,6 +2530,7 @@
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
     redraw() { resize(); draw(); syncHud(); },
+    walk(dx, dy) { movePlayer(dx, dy); },
     teleport(x, y) { state.px = x; state.py = y; state.dest = null; },
     press(code, on) { if (on) down.add(code); else down.delete(code); },
   };

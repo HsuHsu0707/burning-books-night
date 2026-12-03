@@ -306,6 +306,14 @@ body[data-screen="play"] #view { display: block; }
 }
 #dialog .who { color: var(--seal); letter-spacing: 0.16em; font-size: 13px; }
 #dialog p { white-space: pre-wrap; line-height: 1.7; margin: 8px 0 12px; }
+#dialog .clue-photo {
+  display: block;
+  width: 168px;
+  height: 168px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+  background: rgba(255, 250, 240, 0.65);
+}
 #dialog .poem { display: block; margin: 8px 0 6px; }
 #dialog .code-line { display: block; margin: 0; font-size: 18px; line-height: 1.55; letter-spacing: 0.12em; }
 #dialog .code-line strong { font-weight: 700; color: #8f2f2c; }
@@ -443,6 +451,8 @@ body[data-screen="play"] #view { display: block; }
   gap: 4px;
 }
 .tile i { position: absolute; top: 6px; left: 8px; font-style: normal; font-size: 12px; color: #8a7360; }
+.tile .clue-thumb { width: 52px; height: 52px; object-fit: contain; }
+.detail .clue-big { width: 140px; height: 140px; object-fit: contain; }
 .tile span { font-size: 13px; letter-spacing: 0.04em; }
 .tile.on { border-color: #c6a15a; box-shadow: 0 0 0 1px #c6a15a; }
 .tile.miss { background: #241910; color: #8d7b68; border: 1px dashed #5c4636; cursor: default; }
