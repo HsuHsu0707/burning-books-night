@@ -194,6 +194,9 @@ body[data-screen="play"] #view { display: block; }
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 .sidebtns { position: fixed; left: 16px; bottom: 58px; display: flex; gap: 8px; }
+#btn-render .sep { margin: 0 0.35em; opacity: 0.4; }
+#btn-render [data-mode] { opacity: 0.4; }
+#btn-render [data-mode].on { opacity: 1; font-weight: 700; }
 .sidebtns button, #btn-watch {
   pointer-events: auto;
   background: rgba(244, 236, 220, 0.94);

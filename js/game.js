@@ -1,5 +1,31 @@
 (function () {
-  const { CLUES, PARAS, RELS, PEOPLE, LOCS, PROPS, ENTITIES, LETTER, BIG_HEAD, BIG_TAIL, slotName } = window.DOUNAN;
+  const world = window.DOUNAN;
+  const { CLUES, PARAS, RELS, PEOPLE, LETTER, BIG_HEAD, BIG_TAIL, slotName } = world;
+  let LOCS = world.LOCS;
+  let PROPS = world.PROPS;
+  let ENTITIES = world.ENTITIES;
+  const SKIN_KEY = "shaoshu-skin";
+  function readSkin() {
+    const q = params.get("skin");
+    if (q === "graybox" || q === "art") return q;
+    if (SHOT) return "art";
+    try {
+      const saved = localStorage.getItem(SKIN_KEY);
+      if (saved === "graybox" || saved === "art") return saved;
+    } catch (err) { /* private mode */ }
+    return "art";
+  }
+  function applyLayout(mode) {
+    if (mode === "graybox") {
+      LOCS = world.GRAY_LOCS;
+      PROPS = world.GRAY_PROPS;
+      ENTITIES = world.GRAY_ENTITIES;
+    } else {
+      LOCS = world.LOCS;
+      PROPS = world.PROPS;
+      ENTITIES = world.ENTITIES;
+    }
+  }
   const KEY = "shaoshu-demo-v3";
   const params = new URLSearchParams(location.search);
   const SHOT = params.get("shot");
@@ -34,6 +60,7 @@
     hudClues: document.getElementById("hud-clues"),
     hudBar: document.getElementById("hud-bar"),
     watchBtn: document.getElementById("btn-watch"),
+    renderBtn: document.getElementById("btn-render"),
     continueBtn: document.getElementById("btn-continue"),
     resetBtn: document.getElementById("btn-reset"),
     ending: document.getElementById("ending-body"),
@@ -71,7 +98,10 @@
     taughtRim: false,
     endingSeen: false,
     rimTold: false,
+    renderMode: readSkin(),
   };
+  applyLayout(state.renderMode);
+  const pose = { art: null, graybox: null };
 
   const down = new Set();
   let time = 0;
@@ -99,6 +129,11 @@
     }
     return SCENE[src];
   }
+  const TEX = {};
+  for (const name of ["wood", "tatami", "yard", "cane"]) {
+    TEX[name] = new Image();
+    TEX[name].src = "assets/tex/tex-" + name + ".jpg";
+  }
   const SPR = {};
   for (const name of ["qy", "xl", "wh", "wx", "zm", "at", "member", "soldier", "shimu", "player", "blade"]) {
     SPR[name] = new Image();
@@ -116,7 +151,8 @@
       if (plate.past) list.push(sceneImg(plate.past));
       return list;
     }, []);
-    return imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
+    const texOk = ["wood", "tatami", "yard", "cane"].every((k) => imgReady(TEX[k]));
+    return texOk && imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
   }
   function spriteFor(e) {
     if (e.kind === "silhouette" && !state.revealed.has(e.id)) return SPR.blade;
@@ -474,7 +510,7 @@
   }
 
   function showClue(c, first) {
-    const opt = { tag: "【" + c.name + "】", color: "#404040", keyword: c.keyword, image: clueSrc(c.id) };
+    const opt = { tag: "【" + c.name + "】", color: "#404040", keyword: c.keyword, image: state.renderMode === "graybox" ? "" : clueSrc(c.id) };
     let text = c.text || "";
     if (c.code) {
       opt.lead = c.text;
@@ -619,7 +655,8 @@
       const found = state.clues.has(c.id);
       const n = i + 1;
       if (!found) return `<button type="button" class="tile miss" disabled><i>${n}</i><b>?</b><em>尚未找到</em></button>`;
-      return `<button type="button" class="tile${state.bagId === c.id ? " on" : ""}" data-clue="${esc(c.id)}"><i>${n}</i><img class="clue-thumb" src="${clueSrc(c.id)}" alt=""><span>${esc(c.name)}</span></button>`;
+      const mark = state.renderMode === "graybox" ? iconSvg(c.shape, 52) : `<img class="clue-thumb" src="${clueSrc(c.id)}" alt="">`;
+      return `<button type="button" class="tile${state.bagId === c.id ? " on" : ""}" data-clue="${esc(c.id)}"><i>${n}</i>${mark}<span>${esc(c.name)}</span></button>`;
     }).join("");
     const c = state.bagId ? clueById(state.bagId) : null;
     let detail = `<div class="detail"><p>點左邊已經找到的物件，在這裡重讀。</p></div>`;
@@ -633,7 +670,8 @@
       const box = c.keyword
         ? `<div class="dragbox"><p>描述裡標出的字是關鍵字。把它拖到「人物檔案」對應的格子；填錯會彈回去。</p>${kwChip(c)}</div>`
         : "";
-      detail = `<div class="detail"><div class="bigicon"><img class="clue-big" src="${clueSrc(c.id)}" alt=""></div><h3>${esc(c.name)}</h3><div class="where">線索 ${c.id.slice(1)}・${esc(c.place)}（${era}）・${esc(c.where)}</div><p>${body}</p>${box}</div>`;
+      const big = state.renderMode === "graybox" ? iconSvg(c.shape, 140) : `<img class="clue-big" src="${clueSrc(c.id)}" alt="">`;
+      detail = `<div class="detail"><div class="bigicon">${big}</div><h3>${esc(c.name)}</h3><div class="where">線索 ${c.id.slice(1)}・${esc(c.place)}（${era}）・${esc(c.where)}</div><p>${body}</p>${box}</div>`;
     }
     return `<div class="sheet bag"><div class="colscroll"><div class="tiles">${tiles}</div></div><div class="colscroll">${detail}</div></div>`;
   }
@@ -1172,10 +1210,20 @@
     ctx.translate(-state.px, -state.py);
     ctx.fillStyle = baseColor();
     ctx.fillRect(0, 0, L.w, L.h);
-    for (const g of L.grounds || []) drawGround(g, mode);
-    for (const plate of L.plates || []) {
-      const usePast = mode === "past" && plate.past;
-      drawPlateImage(sceneImg(usePast ? plate.past : plate.present), plate, usePast ? plate.pastSrc : plate.presentSrc);
+    if (state.renderMode === "graybox") {
+      const props = PROPS.filter((item) => showItem(item, mode));
+      for (const item of props) if (item.kind === "room") drawRoom(item);
+      for (const item of props) {
+        if (item.kind === "fire") glow(item.x, item.y, 210, "226,110,42", 0.28 + Math.sin(time * 2) * 0.05);
+      }
+      for (const item of props) if (item.kind !== "room" && item.kind !== "wall") drawProp(item);
+      for (const item of props) if (item.kind === "wall") drawWall(item);
+    } else {
+      for (const g of L.grounds || []) drawGround(g, mode);
+      for (const plate of L.plates || []) {
+        const usePast = mode === "past" && plate.past;
+        drawPlateImage(sceneImg(usePast ? plate.past : plate.present), plate, usePast ? plate.pastSrc : plate.presentSrc);
+      }
     }
     if (mode === "present" && !state.past) {
       for (const w of L.watches || []) drawRange(w, false);
@@ -1546,7 +1594,65 @@
       ctx.stroke();
     }
   }
+  function drawGrayClue(e) {
+    const found = e.clueId && state.clues.has(e.clueId);
+    if (e.shape === "book") {
+      ctx.fillStyle = "#7a3030";
+      ctx.fillRect(e.x - 11, e.y - 14, 22, 28);
+      ctx.fillStyle = "#f2e2c4";
+      ctx.fillRect(e.x - 7, e.y - 10, 14, 20);
+    } else if (e.shape === "paper") {
+      ctx.fillStyle = "#f7f3e8";
+      ctx.fillRect(e.x - 12, e.y - 16, 24, 32);
+      ctx.strokeStyle = "#b9a88a";
+      ctx.strokeRect(e.x - 12, e.y - 16, 24, 32);
+      ctx.strokeStyle = "#c8b89a";
+      ctx.beginPath();
+      ctx.moveTo(e.x - 7, e.y - 6); ctx.lineTo(e.x + 7, e.y - 6);
+      ctx.moveTo(e.x - 7, e.y); ctx.lineTo(e.x + 7, e.y);
+      ctx.moveTo(e.x - 7, e.y + 6); ctx.lineTo(e.x + 4, e.y + 6);
+      ctx.stroke();
+    } else if (e.shape === "card" || e.shape === "letter") {
+      ctx.fillStyle = e.shape === "letter" ? "#f7f1e4" : "#f3e6c8";
+      ctx.fillRect(e.x - 10, e.y - 14, 20, 26);
+      ctx.strokeStyle = "#a08060";
+      ctx.strokeRect(e.x - 10, e.y - 14, 20, 26);
+    } else if (e.shape === "cloth") {
+      ctx.fillStyle = "#243028";
+      ctx.fillRect(e.x - 14, e.y - 12, 28, 22);
+      ctx.fillStyle = "#c4553a";
+      ctx.fillRect(e.x - 4, e.y - 4, 8, 8);
+    } else if (e.shape === "crate") {
+      ctx.fillStyle = "#7a5a34";
+      ctx.fillRect(e.x - 16, e.y - 12, 32, 24);
+      ctx.strokeStyle = "#3a2a18";
+      ctx.strokeRect(e.x - 16, e.y - 12, 32, 24);
+    } else if (e.shape === "knife") {
+      ctx.fillStyle = "#6a5438";
+      ctx.fillRect(e.x - 3, e.y - 2, 6, 16);
+      ctx.fillStyle = "#b7b2a4";
+      ctx.beginPath();
+      ctx.moveTo(e.x - 3, e.y - 2);
+      ctx.lineTo(e.x + 3, e.y - 2);
+      ctx.lineTo(e.x + 1, e.y - 22);
+      ctx.lineTo(e.x - 1, e.y - 22);
+      ctx.fill();
+    } else if (e.shape === "cushion") {
+      ctx.fillStyle = found ? "#b08968" : "#a86448";
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, 14, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (found) {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 18, 0, Math.PI * 2);
+      ctx.strokeStyle = "#2f9e4f";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
   function drawClueShape(e) {
+    if (state.renderMode === "graybox") { drawGrayClue(e); return; }
     const found = e.clueId && state.clues.has(e.clueId);
     const img = CLUE_IMG[e.clueId];
     const long = 48;
@@ -1846,6 +1952,77 @@
     const found = list.filter((c) => state.clues.has(c.id)).length;
     return "線索 " + found + "/" + list.length;
   }
+  function stashPose() {
+    if (!state.loc) return;
+    pose[state.renderMode] = {
+      loc: state.loc, px: state.px, py: state.py, past: state.past, split: state.split,
+    };
+  }
+  function settleHere(px, py, past, split) {
+    const L = loc();
+    state.split = split == null ? state.split : split;
+    state.dest = null;
+    let x = px;
+    let y = py;
+    const watch = past && (L.watches || []).find((w) => w.id === past);
+    state.past = watch ? past : null;
+    if (!(x >= 14 && y >= 14 && x <= L.w - 14 && y <= L.h - 14) || blocked(x, y)) {
+      x = L.spawn.x;
+      y = L.spawn.y;
+    }
+    if (state.past) {
+      const w = activeWatch();
+      const dist = Math.hypot(x - w.x, y - w.y);
+      if (dist > w.r - 24) {
+        const ang = dist < 1 ? -Math.PI / 2 : Math.atan2(y - w.y, x - w.x);
+        let nx = w.x + Math.cos(ang) * (w.r * 0.55);
+        let ny = w.y + Math.sin(ang) * (w.r * 0.55);
+        if (blocked(nx, ny)) { nx = w.x; ny = w.y; }
+        if (blocked(nx, ny)) state.past = null;
+        else { x = nx; y = ny; }
+      }
+    }
+    state.px = x;
+    state.py = y;
+  }
+  function syncRenderButton() {
+    const btn = el.renderBtn;
+    if (!btn) return;
+    const mode = state.renderMode === "graybox" ? "graybox" : "art";
+    for (const node of btn.querySelectorAll("[data-mode]")) {
+      node.classList.toggle("on", node.dataset.mode === mode);
+    }
+    btn.setAttribute("aria-label", mode === "graybox" ? "目前是白膜，點一下換成圖片" : "目前是圖片，點一下換成白膜");
+  }
+  function setRenderMode(mode) {
+    if (mode !== "art" && mode !== "graybox") return;
+    if (mode === state.renderMode) {
+      syncRenderButton();
+      return;
+    }
+    const prev = state.renderMode;
+    if (state.loc) stashPose();
+    state.renderMode = mode;
+    if (!SHOT) {
+      try { localStorage.setItem(SKIN_KEY, mode); } catch (err) { /* private mode */ }
+    }
+    applyLayout(mode);
+    if (state.loc && LOCS[state.loc]) {
+      const saved = pose[mode];
+      if (saved && saved.loc === state.loc) settleHere(saved.px, saved.py, saved.past, saved.split);
+      else {
+        const from = prev === "graybox" ? world.GRAY_LOCS[state.loc] : world.LOCS[state.loc];
+        const to = LOCS[state.loc];
+        settleHere(state.px / from.w * to.w, state.py / from.h * to.h, state.past, state.split);
+      }
+      if (state.book) renderBook();
+      syncHud();
+    }
+    syncRenderButton();
+  }
+  function toggleRenderMode() {
+    setRenderMode(state.renderMode === "graybox" ? "art" : "graybox");
+  }
   function syncHud() {
     if (state.screen !== "play") return;
     const L = loc();
@@ -1865,6 +2042,7 @@
     el.watchBtn.textContent = "懷錶";
     el.watchBtn.classList.toggle("live", !!spot);
     el.watchBtn.classList.toggle("onpast", !!state.past);
+    syncRenderButton();
   }
 
   function worldFromEvent(ev) {
@@ -1917,6 +2095,14 @@
     document.getElementById("end-map").addEventListener("click", () => showScreen("map"));
     document.getElementById("end-title").addEventListener("click", () => showScreen("title"));
     document.getElementById("btn-book").addEventListener("click", toggleBook);
+    if (el.renderBtn) {
+      el.renderBtn.addEventListener("click", (ev) => {
+        const pick = ev.target && ev.target.dataset && ev.target.dataset.mode;
+        if (pick === "art" || pick === "graybox") setRenderMode(pick);
+        else toggleRenderMode();
+      });
+    }
+    syncRenderButton();
     document.getElementById("btn-submit").addEventListener("click", askSubmit);
     document.getElementById("submit-continue").addEventListener("click", () => el.submit.classList.add("hidden"));
     document.getElementById("submit-end").addEventListener("click", () => {
@@ -2052,6 +2238,14 @@
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) ev.preventDefault();
       down.add(ev.code);
       if (ev.repeat) return;
+      if (ev.code === "KeyG") {
+        const tag = ev.target && ev.target.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA") {
+          ev.preventDefault();
+          toggleRenderMode();
+        }
+        return;
+      }
       if (state.screen === "play" && !state.dialog && !state.coach && ev.code === "Tab") {
         ev.preventDefault();
         toggleBook();
@@ -2529,6 +2723,7 @@
   const problems = selfCheck();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
+    setRenderMode, toggleRenderMode, blocked,
     redraw() { resize(); draw(); syncHud(); },
     walk(dx, dy) { movePlayer(dx, dy); },
     teleport(x, y) { state.px = x; state.py = y; state.dest = null; },

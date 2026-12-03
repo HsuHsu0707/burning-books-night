@@ -45,6 +45,7 @@
         <li><kbd>空白鍵</kbd> 站在發光的圓上放下懷錶，站回原地再按一次收回。</li>
         <li><kbd>Q</kbd> <kbd>E</kbd> 轉動懷錶的扇形。扇形裡面是過去，外面仍是現在。</li>
         <li><kbd>Tab</kbd> 紀錄簿　　<kbd>M</kbd> 地圖。只有現在能換地方。</li>
+        <li><kbd>G</kbd> 或左下角「白膜／圖片」切換白膜與圖片。查到的線索會留著，再切回來會回到剛才站的地方。</li>
       </ul>
       <p class="body">關鍵字拖進人物檔案的格子。名字拖進劇情的空格。填對的名字留在你放下的那一格。</p>
       <p class="footnote">宿舍和後院是同一張地圖，各有一個懷錶放置處。師母家只有現在。</p>
@@ -176,9 +177,12 @@
     </div>
     <div class="sidebtns">
       <button type="button" id="btn-book">紀錄簿</button>
+      <button type="button" id="btn-render" title="切換白膜 / 圖片（G）">
+        <span data-mode="graybox">白膜</span><span class="sep">/</span><span data-mode="art">圖片</span>
+      </button>
       <button type="button" id="btn-leave">地圖</button>
     </div>
-    <div class="hintbar">F 調查　空白鍵 懷錶　Q E 轉分界　Tab 紀錄簿　M 地圖</div>
+    <div class="hintbar">F 調查　空白鍵 懷錶　Q E 轉分界　Tab 紀錄簿　M 地圖　G 白膜／圖片</div>
     <div class="prompt" id="prompt"></div>
     <button type="button" id="btn-watch">懷錶</button>
   </div>

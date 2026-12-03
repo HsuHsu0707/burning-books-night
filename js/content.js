@@ -435,7 +435,192 @@
       robe: "#6d4a58", text: "你把查到的帶來了。" }),
   ]);
 
+
+  // 白膜：燒書之夜 demo v7 的房間、碰撞與物件位置（3c1ac2f，場景在 acf3588 換圖之前）。
+  const GRAY_LOCS = {
+    dorm: {
+      id: "dorm", name: "教員宿舍與後院", w: 1720, h: 1500, spawn: { x: 330, y: 480 },
+      watches: [
+        { id: "read", x: 520, y: 360, r: 330, when: "民國四十一年寒假", moment: "週日晚上，讀書會" },
+        { id: "burn", x: 1000, y: 1120, r: 300, when: "民國四十一年寒假", moment: "燒書之夜" },
+      ],
+    },
+    li: {
+      id: "li", name: "李家", w: 1240, h: 860, spawn: { x: 610, y: 720 },
+      watches: [{ id: "list", x: 640, y: 420, r: 330, when: "民國四十一年寒假", moment: "夜裡，寫名單" }],
+    },
+    sugar: {
+      id: "sugar", name: "糖廠倉庫與甘蔗田", w: 1500, h: 860, spawn: { x: 240, y: 680 },
+      watches: [{ id: "sugar", x: 700, y: 420, r: 360, when: "民國四十二年", moment: "甘蔗收成季，傍晚" }],
+    },
+    shimu: { id: "shimu", name: "師母家", w: 1180, h: 760, spawn: { x: 280, y: 600 }, watches: [] },
+  };
+
+  function grayRoom(loc, x, y, w, h, floor, label) {
+    return { loc, kind: "room", era: "all", x, y, w, h, floor, label, solid: false };
+  }
+  function grayWall(loc, x, y, w, h) {
+    return { loc, kind: "wall", era: "all", x, y, w, h, solid: true };
+  }
+  function grayProp(o) { return Object.assign({ era: "all", solid: false }, o); }
+
+  const GRAY_PROPS = [
+    grayRoom("dorm", 210, 90, 300, 290, "tatami", "圖書室"),
+    grayRoom("dorm", 210, 390, 300, 160, "wood", "玄關"),
+    grayRoom("dorm", 510, 90, 150, 460, "wood", "走廊"),
+    grayRoom("dorm", 660, 90, 210, 180, "tatami", "教員休息室"),
+    grayRoom("dorm", 660, 280, 210, 270, "tatami", "和室"),
+    grayRoom("dorm", 180, 760, 1460, 680, "yard", "後院"),
+    grayWall("dorm", 190, 70, 700, 18), grayWall("dorm", 190, 70, 18, 500), grayWall("dorm", 872, 70, 18, 500),
+    grayWall("dorm", 190, 552, 60, 18), grayWall("dorm", 660, 552, 230, 18),
+    grayProp({ loc: "dorm", kind: "table", era: "past", pastId: "read", x: 360, y: 250, w: 150, h: 78 }),
+    grayProp({ loc: "dorm", kind: "desk", era: "all", x: 400, y: 145, w: 90, h: 48 }),
+    grayProp({ loc: "dorm", kind: "desk", era: "all", x: 700, y: 220, w: 90, h: 48 }),
+    grayProp({ loc: "dorm", kind: "coat", era: "past", pastId: "read", x: 268, y: 430, w: 36, h: 48 }),
+    grayProp({ loc: "dorm", kind: "bed", era: "all", x: 760, y: 360, w: 78, h: 110, solid: true }),
+    grayProp({ loc: "dorm", kind: "box", era: "present", x: 760, y: 430, w: 28, h: 18 }),
+    grayProp({ loc: "dorm", kind: "scar", era: "present", x: 880, y: 1160, w: 150, h: 90 }),
+    grayProp({ loc: "dorm", kind: "fire", era: "past", pastId: "burn", x: 880, y: 1160, w: 120, h: 80 }),
+    grayProp({ loc: "dorm", kind: "woodpile", era: "past", pastId: "burn", x: 800, y: 1230, w: 70, h: 36 }),
+    grayProp({ loc: "dorm", kind: "shed", era: "all", x: 1240, y: 1080, w: 170, h: 120, solid: true }),
+    grayProp({ loc: "dorm", kind: "fence", era: "all", x: 700, y: 1340, w: 420, h: 18, solid: true }),
+    grayProp({ loc: "dorm", kind: "tree", x: 120, y: 240, w: 70, h: 70 }),
+    grayProp({ loc: "dorm", kind: "tree", x: 1040, y: 180, w: 80, h: 80 }),
+    grayProp({ loc: "dorm", kind: "tree", x: 1540, y: 900, w: 90, h: 90 }),
+
+    grayRoom("li", 160, 90, 500, 290, "wood", "客廳"),
+    grayRoom("li", 680, 90, 400, 300, "wood", "文雄的房間"),
+    grayRoom("li", 160, 400, 500, 320, "tatami", "文惠的房間"),
+    grayRoom("li", 680, 400, 400, 320, "tile", "廚房"),
+    grayWall("li", 120, 70, 1000, 18), grayWall("li", 120, 70, 18, 700), grayWall("li", 1102, 70, 18, 700),
+    grayWall("li", 120, 752, 400, 18), grayWall("li", 680, 752, 440, 18),
+    grayProp({ loc: "li", kind: "altar", x: 470, y: 200, w: 70, h: 36 }),
+    grayProp({ loc: "li", kind: "box", era: "present", x: 470, y: 240, w: 26, h: 16 }),
+    grayProp({ loc: "li", kind: "desk", x: 820, y: 230, w: 110, h: 64 }),
+    grayProp({ loc: "li", kind: "basket", era: "past", pastId: "list", x: 880, y: 300, w: 26, h: 22 }),
+    grayProp({ loc: "li", kind: "bed", x: 430, y: 560, w: 78, h: 110, solid: true }),
+    grayProp({ loc: "li", kind: "desk", era: "past", pastId: "list", x: 580, y: 490, w: 54, h: 36 }),
+
+    grayRoom("sugar", 40, 60, 500, 700, "stone", "倉庫"),
+    grayRoom("sugar", 740, 40, 740, 780, "cane", ""),
+    grayRoom("sugar", 1080, 70, 340, 240, "wood", "阿土的工寮"),
+    grayWall("sugar", 40, 60, 500, 16), grayWall("sugar", 40, 60, 16, 700), grayWall("sugar", 40, 744, 500, 16),
+    grayProp({ loc: "sugar", kind: "rack", x: 180, y: 180, w: 120, h: 46, solid: true }),
+    grayProp({ loc: "sugar", kind: "rack", x: 180, y: 280, w: 120, h: 46, solid: true }),
+    grayProp({ loc: "sugar", kind: "sack", x: 460, y: 300, w: 54, h: 40 }),
+    grayProp({ loc: "sugar", kind: "sack", x: 430, y: 340, w: 54, h: 40 }),
+    grayProp({ loc: "sugar", kind: "crate", era: "past", pastId: "sugar", x: 500, y: 360, w: 46, h: 34 }),
+    grayProp({ loc: "sugar", kind: "rail", x: 660, y: 430, w: 70, h: 760 }),
+    grayProp({ loc: "sugar", kind: "altar", era: "present", x: 1240, y: 130, w: 60, h: 30 }),
+    grayProp({ loc: "sugar", kind: "wardrobe", era: "present", x: 1160, y: 170, w: 40, h: 64 }),
+    grayProp({ loc: "sugar", kind: "crate", era: "present", x: 1320, y: 250, w: 46, h: 34 }),
+
+    grayRoom("shimu", 100, 70, 450, 290, "tile", "廚房"),
+    grayRoom("shimu", 580, 70, 500, 290, "tatami", "北房"),
+    grayRoom("shimu", 100, 390, 450, 290, "wood", "客廳"),
+    grayRoom("shimu", 580, 390, 500, 290, "wood", "臥室"),
+    grayWall("shimu", 80, 50, 1020, 16), grayWall("shimu", 80, 50, 16, 660), grayWall("shimu", 1084, 50, 16, 660),
+    grayWall("shimu", 80, 694, 120, 16), grayWall("shimu", 360, 694, 740, 16),
+    grayWall("shimu", 80, 360, 140, 14), grayWall("shimu", 340, 360, 380, 14), grayWall("shimu", 860, 360, 240, 14),
+    grayWall("shimu", 560, 50, 14, 110), grayWall("shimu", 560, 270, 14, 200), grayWall("shimu", 560, 610, 14, 100),
+    grayProp({ loc: "shimu", kind: "desk", x: 440, y: 520, w: 120, h: 64 }),
+    grayProp({ loc: "shimu", kind: "envelope", era: "present", x: 440, y: 500, w: 70, h: 40 }),
+    grayProp({ loc: "shimu", kind: "wardrobe", x: 900, y: 460, w: 54, h: 80, solid: true }),
+    grayProp({ loc: "shimu", kind: "box", era: "present", x: 860, y: 500, w: 32, h: 22 }),
+    grayProp({ loc: "shimu", kind: "desk", x: 700, y: 160, w: 70, h: 40 }),
+    grayProp({ loc: "shimu", kind: "bed", x: 860, y: 560, w: 84, h: 120, solid: true }),
+  ];
+
+  const GRAY_CLUE_AT = {
+    T1: [400, 158],
+    T2: [268, 455],
+    T3: [830, 210],
+    T4: [580, 500],
+    T5: [1020, 1154],
+    T6: [880, 300],
+    T7: [250, 560],
+    T8: [680, 200],
+    T9: [730, 230],
+    T10: [180, 200],
+    T11: [500, 360],
+    T12: [700, 520],
+    T13: [1020, 200],
+    T14: [1240, 150],
+    T15: [180, 140],
+    T16: [510, 600],
+    T17: [470, 240],
+    T18: [200, 250],
+    T19: [820, 160],
+    T20: [1160, 190],
+  };
+
+  const GRAY_ENTITIES = CLUES.map((c) => ({
+    id: c.id, loc: c.loc, era: c.era, pastId: c.pastId || null,
+    x: GRAY_CLUE_AT[c.id][0], y: GRAY_CLUE_AT[c.id][1],
+    kind: "clue", clueId: c.id, name: c.name, shape: c.shape,
+  })).concat([
+    person({ id: "qy-read", loc: "dorm", pastId: "read", x: 360, y: 175, name: "陳清源", charId: "陳清源", tag: "【陳清源】", color: "#2E7D32", sit: true, facing: "s",
+      text: "陳清源坐在矮桌主位，手裡攤著一本書，帶著大家讀，話說到一半。" }),
+    person({ id: "wx-read", loc: "dorm", pastId: "read", x: 445, y: 190, name: "李文雄", charId: "李文雄", tag: "【李文雄】", color: "#C55A11", sit: true, facing: "s",
+      text: "李文雄坐在老師旁邊，低著頭抄筆記，紙上一行一行記著今晚讀到的內容。" }),
+    person({ id: "xl-read", loc: "dorm", pastId: "read", x: 450, y: 268, name: "林秀蘭", charId: "林秀蘭", tag: "【林秀蘭】", color: "#B22222", facing: "w", hairStyle: "bun", holding: "book",
+      text: "林秀蘭正在幫文惠借閱讀書會的書籍。她把一本包著日曆紙的書遞過去，嘴角帶著笑，像在小聲叮嚀什麼。" }),
+    person({ id: "wh-read", loc: "dorm", pastId: "read", x: 300, y: 268, name: "李文惠", charId: "李文惠", tag: "【李文惠】", color: "#6A1B9A", facing: "e", hairStyle: "bun",
+      text: "李文惠伸出雙手接書，眼睛亮亮的，看著像姊姊一樣的秀蘭。" }),
+    person({ id: "at-read", loc: "dorm", pastId: "read", x: 248, y: 400, name: "林阿土", charId: "林阿土", tag: "【林阿土】", color: "#6D4C41", facing: "s", holding: "broom",
+      text: "林阿土離大家遠遠的，在門邊彎著腰，把一疊書搬到牆角，旁邊靠著一把掃帚。他不識字，只是停下來，看了一眼燈下讀書的女兒。" }),
+    person({ id: "mb-a", loc: "dorm", pastId: "read", x: 370, y: 325, name: "讀書會成員", charId: "members", tag: "【讀書會成員】", color: "#404040", seenId: "members", facing: "n",
+      text: "讀書會的人圍著矮桌，停在坐下的姿勢。有人低頭翻書，有人抬頭看著老師。" }),
+    person({ id: "mb-b", loc: "dorm", pastId: "read", x: 500, y: 240, name: "讀書會成員", charId: "members", tag: "【讀書會成員】", color: "#404040", seenId: "members", facing: "w",
+      text: "讀書會的人圍著矮桌，停在坐下的姿勢。有人低頭翻書，有人抬頭看著老師。" }),
+
+    person({ id: "qy-burn", loc: "dorm", pastId: "burn", x: 800, y: 1120, name: "陳清源", charId: "陳清源", tag: "【陳清源】", color: "#2E7D32", facing: "e",
+      text: "陳清源站在火堆旁，正把一本書丟進火裡。火光照在他臉上，他沒有回頭看門口。" }),
+    person({ id: "xl-burn", loc: "dorm", pastId: "burn", x: 940, y: 1186, name: "林秀蘭", charId: "林秀蘭", tag: "【林秀蘭】", color: "#B22222", facing: "n", hairStyle: "bun",
+      text: "林秀蘭被拉得半轉過身，回頭看著志明，臉上滿是驚訝。" }),
+    person({ id: "zm-burn", loc: "dorm", pastId: "burn", x: 968, y: 1166, name: "張志明", charId: "張志明", tag: "【張志明】", color: "#1F4E9A", facing: "s", cap: true, reachArm: "grab",
+      text: "張志明穿著憲兵制服，伸手抓住秀蘭的手腕，想把她拉離火堆。火舌已經燒到他的胸口。" }),
+    person({ id: "at-burn", loc: "dorm", pastId: "burn", x: 1180, y: 1280, name: "林阿土", charId: "林阿土", tag: "【林阿土】", color: "#6D4C41", facing: "w", holding: "stack", dim: true,
+      text: "林阿土半躲在院子後門的陰影裡，懷裡抱著一大疊沒燒完的書。所有人都看著火堆和衝進來的憲兵，沒有人往他這裡看。" }),
+    person({ id: "mb-c", loc: "dorm", pastId: "burn", x: 760, y: 1200, name: "讀書會成員", charId: "members", tag: "【讀書會成員】", color: "#404040", seenId: "members-burn", facing: "e",
+      text: "兩個讀書會的人僵在火堆旁，一個張著嘴，一個手裡還捏著要丟進火裡的書。" }),
+    person({ id: "mb-d", loc: "dorm", pastId: "burn", x: 820, y: 1260, name: "讀書會成員", charId: "members", tag: "【讀書會成員】", color: "#404040", seenId: "members-burn", facing: "n",
+      text: "兩個讀書會的人僵在火堆旁，一個張著嘴，一個手裡還捏著要丟進火裡的書。" }),
+    person({ id: "sol-a", loc: "dorm", pastId: "burn", x: 800, y: 1020, name: "憲兵", charId: "soldiers", tag: "【憲兵】", color: "#404040", seenId: "soldiers", facing: "s", cap: true,
+      text: "三個憲兵剛衝進院子前門，停在奔跑的姿勢，有人伸手指著火堆。" }),
+    person({ id: "sol-b", loc: "dorm", pastId: "burn", x: 860, y: 980, name: "憲兵", charId: "soldiers", tag: "【憲兵】", color: "#404040", seenId: "soldiers", facing: "s", cap: true,
+      text: "三個憲兵剛衝進院子前門，停在奔跑的姿勢，有人伸手指著火堆。" }),
+    person({ id: "sol-c", loc: "dorm", pastId: "burn", x: 920, y: 1000, name: "憲兵", charId: "soldiers", tag: "【憲兵】", color: "#404040", seenId: "soldiers", facing: "s", cap: true,
+      text: "三個憲兵剛衝進院子前門，停在奔跑的姿勢，有人伸手指著火堆。" }),
+
+    person({ id: "wx-li", loc: "li", pastId: "list", x: 760, y: 300, name: "李文雄", charId: "李文雄", tag: "【李文雄】", color: "#C55A11", sit: true, facing: "e",
+      text: "李文雄把剛寫好的名單推到桌子對面，手還壓在紙角上，不敢抬頭看人。" }),
+    person({ id: "zm-li", loc: "li", pastId: "list", x: 800, y: 280, name: "張志明", charId: "張志明", tag: "【張志明】", color: "#1F4E9A", sit: true, facing: "w", cap: true, reachArm: "w",
+      text: "張志明穿著憲兵制服，坐在書桌對面，正伸手接過那份名單，眉頭皺著。" }),
+    person({ id: "wh-li", loc: "li", pastId: "list", x: 500, y: 500, name: "李文惠", charId: "李文惠", tag: "【李文惠】", color: "#6A1B9A", sit: true, facing: "s", hairStyle: "bun", sleep: true,
+      text: "李文惠在自己房裡睡著了，被子拉到下巴，還什麼都不知道。" }),
+
+    { id: "at-sil", loc: "sugar", era: "past", pastId: "sugar", x: 980, y: 380, kind: "silhouette", name: "林阿土", charId: "林阿土", tag: "【林阿土】", color: "#6D4C41",
+      hidden: true, hiddenLabel: "一個狠戾的黑影", hiddenTag: "【黑影】", lean: -0.35, blade: true,
+      text: "一個狠戾的黑影背著夕陽，高高舉起甘蔗刀。他咬著牙，眼裡只剩下恨。",
+      reveal: "神秘黑影是林阿土，他舉起甘蔗刀，刺向另一個人。" },
+    { id: "wx-sil", loc: "sugar", era: "past", pastId: "sugar", x: 1010, y: 470, kind: "silhouette", name: "李文雄", charId: "李文雄", tag: "【李文雄】", color: "#C55A11",
+      hidden: true, hiddenLabel: "另一個黑影", hiddenTag: "【黑影】", lean: 0.45,
+      text: "另一個黑影轉身想逃，腳絆在田埂上，雙手擋在胸前。",
+      reveal: "被刺的人是李文雄。" },
+
+    { id: "burn-mark", loc: "dorm", era: "present", x: 880, y: 1160, kind: "mark", name: "燒焦痕跡", tag: "【燒焦痕跡】", color: "#404040",
+      text: "院子中間的地面還是黑的，一圈焦土上寸草不生，像很久以前在這裡燒過什麼。" },
+    { id: "hut-box", loc: "sugar", era: "present", x: 1320, y: 250, kind: "note", name: "木箱", tag: "【木箱】", color: "#404040",
+      text: "工寮角落放著一個舊木箱，貼著褪色的糖廠封條。箱蓋很沉，裡面的舊書邊緣都有燒焦的痕跡，被收得整整齊齊。" },
+    { id: "letter", loc: "shimu", era: "present", x: 400, y: 470, kind: "letter", name: "委託信", tag: "【委託信】", color: "#404040",
+      text: "客廳桌上放著師母寄來的委託信，信封已經拆開。點開可以再讀一次。" },
+    person({ id: "shimu", loc: "shimu", era: "present", pastId: null, x: 250, y: 430, name: "師母", charId: "師母", tag: "【師母】", color: "#6d4a58", kind: "talk", sit: true, hairStyle: "bun", facing: "s",
+      robe: "#6d4a58", text: "你把查到的帶來了。" }),
+  ]);
+
   root.DOUNAN = {
     PEOPLE, CLUES, RELS, PARAS, BIG_HEAD, BIG_TAIL, LETTER, LOCS, PROPS, ENTITIES, slotName,
+    GRAY_LOCS, GRAY_PROPS, GRAY_ENTITIES,
   };
 })(typeof window !== "undefined" ? window : globalThis);
