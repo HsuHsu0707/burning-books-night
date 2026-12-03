@@ -89,10 +89,15 @@
     "李文惠": "assets/portraits/wh.png",
     "林阿土": "assets/portraits/at.png",
   };
-  const TEX = {};
-  for (const name of ["wood", "tatami", "yard", "cane"]) {
-    TEX[name] = new Image();
-    TEX[name].src = "assets/tex/tex-" + name + ".jpg";
+  const SCENE = {};
+  function sceneImg(src) {
+    if (!src) return null;
+    if (!SCENE[src]) {
+      const img = new Image();
+      img.src = src;
+      SCENE[src] = img;
+    }
+    return SCENE[src];
   }
   const SPR = {};
   for (const name of ["qy", "xl", "wh", "wx", "zm", "at", "member", "soldier", "shimu", "player", "blade"]) {
@@ -105,7 +110,13 @@
   };
   function imgReady(img) { return !!(img && img.complete && img.naturalWidth); }
   function artReady() {
-    return ["wood", "tatami", "yard", "cane"].every((k) => imgReady(TEX[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
+    const plates = Object.keys(LOCS).reduce((list, id) => list.concat(LOCS[id].plates || []), []);
+    const imgs = plates.reduce((list, plate) => {
+      if (plate.present) list.push(sceneImg(plate.present));
+      if (plate.past) list.push(sceneImg(plate.past));
+      return list;
+    }, []);
+    return imgs.every(imgReady) && imgReady(SPR.qy) && imgReady(SPR.player);
   }
   function spriteFor(e) {
     if (e.kind === "silhouette" && !state.revealed.has(e.id)) return SPR.blade;
@@ -246,6 +257,7 @@
     if (helpResume) helpResume.classList.toggle("hidden", !(name === "help" && state.loc));
     if (name === "title") renderTitle();
     if (name === "map") renderPins();
+    if (name === "play") resize();
     if (name === "ending") renderEnding();
     if (name === "play") {
       void canvas.offsetWidth;
@@ -327,6 +339,7 @@
     state.cam = 0;
     showScreen("play");
     syncCoach();
+    syncHud();
     save();
   }
 
@@ -1148,13 +1161,14 @@
     ctx.translate(-state.px, -state.py);
     ctx.fillStyle = baseColor();
     ctx.fillRect(0, 0, L.w, L.h);
-    const props = PROPS.filter((item) => showItem(item, mode));
-    for (const item of props) if (item.kind === "room") drawRoom(item);
-    for (const item of props) {
-      if (item.kind === "fire") glow(item.x, item.y, 210, "226,110,42", 0.28 + Math.sin(time * 2) * 0.05);
+    for (const g of L.grounds || []) {
+      ctx.fillStyle = g.color;
+      ctx.fillRect(g.x, g.y, g.w, g.h);
     }
-    for (const item of props) if (item.kind !== "room" && item.kind !== "wall") drawProp(item);
-    for (const item of props) if (item.kind === "wall") drawWall(item);
+    for (const plate of L.plates || []) {
+      const usePast = mode === "past" && plate.past;
+      drawPlateImage(sceneImg(usePast ? plate.past : plate.present), plate, usePast ? plate.pastSrc : plate.presentSrc);
+    }
     if (mode === "present" && !state.past) {
       for (const w of L.watches || []) drawRange(w, false);
     }
@@ -1168,19 +1182,31 @@
     }
   }
   function grayCanvas(src) {
-    if (!grayBuf) grayBuf = document.createElement("canvas");
-    fitBuf(grayBuf);
-    fitBuf(src);
-    const g = grayBuf.getContext("2d");
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, src.width, src.height);
-    g.filter = "grayscale(1)";
-    g.drawImage(src, 0, 0);
-    g.filter = "none";
     const s = src.getContext("2d");
     s.setTransform(1, 0, 0, 1, 0, 0);
-    s.clearRect(0, 0, src.width, src.height);
-    s.drawImage(grayBuf, 0, 0);
+    const w = src.width;
+    const h = src.height;
+    if (!w || !h) return;
+    const image = s.getImageData(0, 0, w, h);
+    const d = image.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const y = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
+      d[i] = y;
+      d[i + 1] = y;
+      d[i + 2] = y;
+    }
+    s.putImageData(image, 0, 0);
+  }
+  function drawPlateImage(img, plate, src) {
+    ctx.fillStyle = "#d7cbb6";
+    ctx.fillRect(plate.x, plate.y, plate.w, plate.h);
+    if (!imgReady(img) || !src) return;
+    const scale = Math.min(plate.w / src[2], plate.h / src[3]);
+    const dw = src[2] * scale;
+    const dh = src[3] * scale;
+    const dx = plate.x + (plate.w - dw) / 2;
+    const dy = plate.y + (plate.h - dh) / 2;
+    ctx.drawImage(img, src[0], src[1], src[2], src[3], dx, dy, dw, dh);
   }
   function draw() {
     const view = viewSize();
@@ -2147,7 +2173,9 @@
   function playtest() {
     const lines = [];
     const ok = (cond, msg) => lines.push((cond ? "ok " : "FAIL ") + msg);
-    enterLoc("dorm", { x: 520, y: 360 });
+    const layout = selfCheck();
+    ok(layout.length === 0, "layout selfCheck (" + layout.join("; ") + ")");
+    enterLoc("dorm", { x: LOCS.dorm.spawn.x, y: LOCS.dorm.spawn.y });
     ok(!state.coach && document.getElementById("coach").classList.contains("hidden"), "intro popup stays hidden");
     placeWatch(LOCS.dorm.watches[0]);
     ok(Math.abs(SWEEP * 180 / Math.PI - 160) < 0.01, "wedge is 160 degrees");
@@ -2504,7 +2532,8 @@
   if (!SHOT) load();
   const problems = selfCheck();
   window.__demo = {
-    state, enterLoc, interact, toggleWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits,
+    state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
+    redraw() { resize(); draw(); syncHud(); },
     teleport(x, y) { state.px = x; state.py = y; state.dest = null; },
     press(code, on) { if (on) down.add(code); else down.delete(code); },
   };
