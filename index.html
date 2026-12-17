@@ -6,18 +6,20 @@
   <title>燒書之夜</title>
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/v2.css">
+  <link rel="preload" as="image" href="assets/ui/cover.jpg">
+  <link rel="preload" as="image" href="assets/ui/title.png">
   <link rel="icon" href="data:,">
 </head>
-<body data-screen="title">
+<body class="v2" data-screen="title">
+  <script>try{if(localStorage.getItem("shaoshu-skin")==="graybox"){document.body.classList.remove("v2");document.body.classList.add("v1");}}catch(e){}</script>
   <canvas id="view" width="1280" height="720" aria-label="遊戲畫面"></canvas>
 
   <section class="screen on" data-screen="title" id="screen-title">
     <article class="folder">
-      <div class="seal">查</div>
       <p class="eyebrow">斗南　一九五二—一九五三</p>
       <h1>燒書之夜</h1>
       <div class="row">
-        <button type="button" class="stamp" id="btn-letter">開始調查</button>
+        <button type="button" class="stamp" id="btn-letter">拆開委託信</button>
         <button type="button" class="ghost hidden" id="btn-continue">繼續調查</button>
         <button type="button" class="linkish hidden" id="btn-reset">從頭開始</button>
       </div>
@@ -56,7 +58,7 @@
       <div class="row">
         <button type="button" class="stamp" id="btn-map">前往斗南</button>
         <button type="button" class="ghost hidden" id="btn-help-resume">回到現場</button>
-        <button type="button" class="ghost" id="btn-help-letter">回到封面</button>
+        <button type="button" class="ghost" id="btn-help-letter">看委託信</button>
       </div>
     </article>
   </section>
