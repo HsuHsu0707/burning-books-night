@@ -135,7 +135,8 @@
     TEX[name].src = "assets/tex/tex-" + name + ".jpg";
   }
   const SPR = {};
-  for (const name of ["qy", "xl", "wh", "wx", "zm", "at", "member", "soldier", "shimu", "player", "blade"]) {
+  for (const name of ["qy", "xl", "wh", "wx", "zm", "at", "member", "soldier", "shimu", "player", "blade",
+    "player_s0", "player_s1", "player_s2", "player_n0", "player_n1", "player_w0", "player_w1", "player_e0", "player_e1"]) {
     SPR[name] = new Image();
     SPR[name].src = "assets/sprites/" + name + ".png";
   }
@@ -1204,7 +1205,7 @@
     const L = loc();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, view.w, view.h);
-    ctx.fillStyle = "#c5b79a";
+    ctx.fillStyle = state.renderMode !== "graybox" && L.edge ? L.edge : "#c5b79a";
     ctx.fillRect(0, 0, view.w, view.h);
     ctx.translate(view.w / 2, view.h / 2);
     ctx.translate(-state.px, -state.py);
@@ -1833,10 +1834,18 @@
     }
     ctx.restore();
   }
+  const WALK = { s: ["player_s1", "player_s0", "player_s1", "player_s2"], n: ["player_n1", "player_n0"], w: ["player_w1", "player_w0"], e: ["player_e1", "player_e0"] };
+  function playerFrame() {
+    const face = WALK[state.facing] ? state.facing : "s";
+    const list = WALK[face];
+    const name = state.moving ? list[Math.floor(time * 7) % list.length] : "player_" + face + "0";
+    return imgReady(SPR[name]) ? SPR[name] : SPR.player;
+  }
   function drawPlayer() {
-    if (imgReady(SPR.player)) {
-      const h = 56;
-      const w = h * SPR.player.width / SPR.player.height;
+    const pimg = playerFrame();
+    if (imgReady(pimg)) {
+      const h = 60;
+      const w = h * pimg.width / pimg.height;
       const bob = state.moving ? Math.sin(time * 10) * 1.4 : 0;
       ctx.save();
       ctx.translate(state.px, state.py + bob);
@@ -1844,7 +1853,7 @@
       ctx.beginPath();
       ctx.ellipse(0, 8, 14, 5, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(SPR.player, -w / 2, -h + 10, w, h);
+      ctx.drawImage(pimg, -w / 2, -h + 10, w, h);
       ctx.restore();
       return;
     }
@@ -1992,7 +2001,9 @@
     for (const node of btn.querySelectorAll("[data-mode]")) {
       node.classList.toggle("on", node.dataset.mode === mode);
     }
-    btn.setAttribute("aria-label", mode === "graybox" ? "目前是白膜，點一下換成圖片" : "目前是圖片，點一下換成白膜");
+    btn.setAttribute("aria-label", mode === "graybox" ? "目前是一版，點一下換成二版" : "目前是二版，點一下換成一版");
+    document.body.classList.toggle("v2", mode === "art");
+    document.body.classList.toggle("v1", mode !== "art");
   }
   function setRenderMode(mode) {
     if (mode !== "art" && mode !== "graybox") return;
@@ -2729,6 +2740,10 @@
     teleport(x, y) { state.px = x; state.py = y; state.dest = null; },
     press(code, on) { if (on) down.add(code); else down.delete(code); },
   };
+  if (params.has("hook")) {
+    window.__bbn = { enterLoc, placeWatch, aimWatch, setRenderMode, openBook, showScreen, state,
+      get LOCS() { return LOCS; }, get ENTITIES() { return ENTITIES; } };
+  }
   if (SHOT) applyShot(SHOT);
   else showScreen("title");
   requestAnimationFrame(frame);

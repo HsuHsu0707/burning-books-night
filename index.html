@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>燒書之夜</title>
   <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/v2.css">
 </head>
 <body data-screen="title">
   <canvas id="view" width="1280" height="720" aria-label="遊戲畫面"></canvas>
@@ -25,8 +26,9 @@
 
   <section class="screen" data-screen="letter" id="screen-letter">
     <article class="folder letter">
-      <p class="eyebrow">委託信　·　民國一一五年</p>
+      <p class="eyebrow"><span class="lt-title">委託信</span><span class="lt-sep">　·　</span><span class="lt-date">民國一一五年</span></p>
       <div id="letter-body"></div>
+      <span class="waxseal" aria-hidden="true"></span>
       <div class="row">
         <button type="button" class="stamp" id="btn-to-help">操作說明</button>
         <button type="button" class="ghost hidden" id="btn-resume">回到現場</button>
@@ -37,18 +39,27 @@
 
   <section class="screen" data-screen="help" id="screen-help">
     <article class="folder letter">
-      <p class="eyebrow">操作與教學</p>
-      <h2>怎麼調查</h2>
+      <div class="help-head"><h2>怎麼調查</h2><p class="eyebrow">操作與教學</p></div>
+      <div class="help-cols">
+      <div class="help-left">
+      <h3 class="help-sub">探索與移動</h3>
       <ul class="controls-list">
         <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵　移動。點空地也會走過去。</li>
         <li><kbd>F</kbd> 調查身邊的人、信和物件。再按一次 <kbd>F</kbd> 或 <kbd>Esc</kbd> 把話關掉。</li>
         <li><kbd>空白鍵</kbd> 站在發光的圓上放下懷錶，站回原地再按一次收回。</li>
         <li><kbd>Q</kbd> <kbd>E</kbd> 轉動懷錶的扇形。扇形裡面是過去，外面仍是現在。</li>
         <li><kbd>Tab</kbd> 紀錄簿　　<kbd>M</kbd> 地圖。只有現在能換地方。</li>
-        <li><kbd>G</kbd> 或左下角「白膜／圖片」切換白膜與圖片。查到的線索會留著，再切回來會回到剛才站的地方。</li>
+        <li><kbd>G</kbd> 或左下角「一版／二版」切換一版（白模）與二版（鎏金水滴版）。查到的線索會留著，再切回來會回到剛才站的地方。</li>
       </ul>
+      </div>
+      <aside class="help-right">
+      <h3>整理線索</h3>
       <p class="body">關鍵字拖進人物檔案的格子。名字拖進劇情的空格。填對的名字留在你放下的那一格。</p>
+      <h3>時空限制</h3>
       <p class="footnote">宿舍和後院是同一張地圖，各有一個懷錶放置處。師母家只有現在。</p>
+      <p class="footnote help-extra">只有現在才能前往其他地點。宿舍與後院共用一張地圖。</p>
+      </aside>
+      </div>
       <div class="row">
         <button type="button" class="stamp" id="btn-map">前往斗南</button>
         <button type="button" class="ghost hidden" id="btn-help-resume">回到現場</button>
@@ -177,12 +188,12 @@
     </div>
     <div class="sidebtns">
       <button type="button" id="btn-book">紀錄簿</button>
-      <button type="button" id="btn-render" title="切換白膜 / 圖片（G）">
-        <span data-mode="graybox">白膜</span><span class="sep">/</span><span data-mode="art">圖片</span>
+      <button type="button" id="btn-render" title="切換一版 / 二版（G）">
+        <span data-mode="graybox">一版</span><span class="sep">/</span><span data-mode="art">二版</span>
       </button>
       <button type="button" id="btn-leave">地圖</button>
     </div>
-    <div class="hintbar">F 調查　空白鍵 懷錶　Q E 轉分界　Tab 紀錄簿　M 地圖　G 白膜／圖片</div>
+    <div class="hintbar">F 調查　空白鍵 懷錶　Q E 轉分界　Tab 紀錄簿　M 地圖　G 一版／二版</div>
     <div class="prompt" id="prompt"></div>
     <button type="button" id="btn-watch">懷錶</button>
   </div>
@@ -247,6 +258,7 @@
   <div id="flash"></div>
 
   <script src="js/content.js"></script>
+  <script src="js/layout.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
