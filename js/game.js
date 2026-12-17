@@ -2123,9 +2123,9 @@
   }
 
   function bind() {
-    document.getElementById("btn-letter").addEventListener("click", () => showScreen("help"));
+    document.getElementById("btn-letter").addEventListener("click", () => showScreen("letter"));
     document.getElementById("btn-to-help").addEventListener("click", () => showScreen("help"));
-    document.getElementById("btn-help-letter").addEventListener("click", () => showScreen("title"));
+    document.getElementById("btn-help-letter").addEventListener("click", () => showScreen("letter"));
     document.getElementById("btn-back-title").addEventListener("click", () => showScreen("title"));
     document.getElementById("btn-resume").addEventListener("click", () => { if (state.loc) showScreen("play"); });
     document.getElementById("btn-help-resume").addEventListener("click", () => { if (state.loc) showScreen("play"); });
