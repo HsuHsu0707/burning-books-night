@@ -69,10 +69,6 @@ body.v2 .map-frame {
 }
 body.v2 .map-frame .townmap { display: none; }
 body.v2 .pin { display: flex; flex-direction: column; align-items: center; gap: 2px; transform: translate(-50%, -100%); background: none; border: 0; padding: 0; }
-body.v2 .pin[data-loc="dorm"]  { left: 47% !important; top: 25% !important; }
-body.v2 .pin[data-loc="sugar"] { left: 17% !important; top: 48% !important; }
-body.v2 .pin[data-loc="li"]    { left: 55% !important; top: 63% !important; }
-body.v2 .pin[data-loc="shimu"] { left: 84% !important; top: 55% !important; }
 body.v2 .pin-label {
   position: static; transform: none; background: linear-gradient(180deg, #fff3cf, #ecc27d); color: var(--v2-ink);
   border: 1px solid #8a5a22; box-shadow: 0 2px 6px rgba(0,0,0,0.45); font-weight: 700; border-radius: 4px; white-space: pre-line; text-align: center;
@@ -81,9 +77,6 @@ body.v2 .pin-status { color: #6b4a35; }
 body.v2 .pin:hover .pin-label, body.v2 .pin:focus-visible .pin-label { background: linear-gradient(180deg, #a9372a, #88271e); color: var(--v2-cream); border-color: #ecc27d; }
 body.v2 .pin:hover .pin-status { color: #ffd9a0; }
 body.v2 .pin-dot { position: static; width: 34px; height: 37px; border: 0; border-radius: 0; background: url("../assets/ui/pin_1.png") center/contain no-repeat; box-shadow: none; transform: none; }
-body.v2 .pin[data-loc="sugar"] .pin-dot { background-image: url("../assets/ui/pin_2.png"); }
-body.v2 .pin[data-loc="li"] .pin-dot { background-image: url("../assets/ui/pin_3.png"); }
-body.v2 .pin[data-loc="shimu"] .pin-dot { background-image: url("../assets/ui/pin_4.png"); }
 body.v2 .pin.done .pin-dot { filter: saturate(0.5) brightness(0.8); background-color: transparent; }
 
 /* 探索 HUD */
@@ -194,14 +187,8 @@ body.v2 #screen-help .help-right .footnote { font-size: 15px; }
 body.v2 #screen-help .row { margin-top: 20px; }
 
 /* 紀錄簿・地圖頁：改用鎏金水滴版斗南總圖 */
-body.v2 .bookmap-frame { background: url("../assets/ui/town.jpg") center/contain no-repeat, #2a120c; border-radius: 6px; box-shadow: 0 0 0 2px #c99a4e; }
-body.v2 .bookmap-frame .townmap { visibility: hidden; }
 body.v2 .bookmap .mapscore { display: none; }
 body.v2 .bookmap .pin { display: flex; flex-direction: column; align-items: center; gap: 2px; transform: translate(-50%, -100%); background: none; border: 0; padding: 0; }
-body.v2 .bookmap .pin[data-go="dorm"]  { left: 47% !important; top: 27% !important; }
-body.v2 .bookmap .pin[data-go="sugar"] { left: 17% !important; top: 50% !important; }
-body.v2 .bookmap .pin[data-go="li"]    { left: 55% !important; top: 65% !important; }
-body.v2 .bookmap .pin[data-go="shimu"] { left: 84% !important; top: 57% !important; }
 body.v2 .bookmap .pin-label {
   position: static; transform: none; background: linear-gradient(180deg, #fff3cf, #ecc27d); color: var(--v2-ink);
   border: 1px solid #8a5a22; box-shadow: 0 2px 6px rgba(0,0,0,0.45); font-weight: 700; border-radius: 4px; white-space: pre-line; text-align: center; padding: 2px 8px;
@@ -213,3 +200,109 @@ body.v2 .bookmap .pin[data-go="li"] .pin-dot { background-image: url("../assets/
 body.v2 .bookmap .pin[data-go="shimu"] .pin-dot { background-image: url("../assets/ui/pin_4.png"); }
 .help-right h3 { display: none; }
 body.v2 #screen-help .help-right h3 { display: block; }
+
+/* ===== T-11 修正版：總圖 Pin 鎖定 town.jpg、說明頁單欄、紀錄簿人物檔案／劇情重做 ===== */
+.town-fit { position: relative; width: 100%; }
+.town-fit .town-img { display: none; }
+.bookmap { flex: 1; }
+.bookmap-frame { container-type: size; display: grid; place-items: center; }
+.bookmap-frame .town-fit { aspect-ratio: 1100 / 720; width: min(100cqw, calc(100cqh * 1100 / 720)); }
+.bookmap-frame .town-fit .townmap { width: 100%; height: 100%; }
+
+body.v2 .map-wrap { width: min(1500px, 100%, calc((100vh - 110px) * 1672 / 941)); }
+body.v2 .map-frame { aspect-ratio: auto; background: none; box-shadow: none; }
+body.v2 .town-fit { aspect-ratio: 1672 / 941; max-width: 100%; max-height: 100%; }
+body.v2 .map-frame .town-fit { width: 100%; box-shadow: var(--v2-frame); border-radius: 4px; }
+body.v2 .town-fit .town-img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: 4px; }
+body.v2 .town-fit .townmap { display: none !important; }
+body.v2 .bookmap-frame { background: #2a120c; }
+body.v2 .bookmap-frame .town-fit { aspect-ratio: 1672 / 941; width: min(100cqw, calc(100cqh * 1672 / 941)); box-shadow: 0 0 0 2px #c99a4e; }
+body.v2 .pin[data-loc="dorm"],  body.v2 .bookmap .pin[data-go="dorm"]  { left: 39% !important;   top: 19% !important; }
+body.v2 .pin[data-loc="sugar"], body.v2 .bookmap .pin[data-go="sugar"] { left: 13.5% !important; top: 46% !important; }
+body.v2 .pin[data-loc="li"],    body.v2 .bookmap .pin[data-go="li"]    { left: 54.5% !important; top: 56% !important; }
+body.v2 .pin[data-loc="shimu"], body.v2 .bookmap .pin[data-go="shimu"] { left: 83% !important;   top: 49% !important; }
+body.v2 .pin { position: absolute; z-index: 2; }
+
+/* 操作說明：拿掉右欄後單欄置中 */
+body.v2 #screen-help .help-cols { grid-template-columns: 1fr; max-width: 760px; margin: 0 auto; }
+
+/* ---- 紀錄簿共用 ---- */
+body.v2 .goldface { display: inline-block; flex: none; width: 66px; height: 66px; padding: 3px; border-radius: 50%;
+  background: linear-gradient(135deg, #fff2b8, #d9a24a 45%, #8a5a22 75%, #f3cf7a); box-shadow: 0 2px 6px rgba(0,0,0,0.45); }
+body.v2 .goldface img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center top; background: #f3e2bd; border: 1px solid #5a2d16; }
+body.v2 .goldface.sm { width: 42px; height: 42px; padding: 2px; }
+body.v2 .v2sheet { gap: 10px; }
+body.v2 .v2pool { display: flex; align-items: center; gap: 14px; padding: 10px 190px 4px 4px; border-top: 1px solid rgba(201,154,78,0.55); min-height: 64px; }
+body.v2 .v2pool h3 { margin: 0; flex: none; color: var(--v2-gold); font-size: 17px; letter-spacing: 0.16em; font-weight: 700; }
+body.v2 .v2pool h3::before { content: "✦ "; color: #d9a24a; }
+body.v2 .v2pool .pool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0; }
+body.v2 .v2pool .empty { color: #cbb892; margin: 0; }
+body.v2 #book.ledger .v2pool .chip { margin: 0; padding: 7px 16px; border-radius: 8px; font-weight: 700; letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #fbf0d2, #ecd7a6); border: 2px solid #d9a24a; box-shadow: 0 0 0 1px #5a2d16, inset 0 1px 0 #fff8e0, 0 2px 5px rgba(0,0,0,0.4); }
+body.v2 #book.ledger .v2pool .chip.namechip { border: 2px solid #e8c072; box-shadow: 0 0 0 1px #2a120c, inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 5px rgba(0,0,0,0.4); min-width: 86px; text-align: center; }
+body.v2 .poolhint { color: #e7d3aa; font-size: 14px; margin-left: 8px; }
+body.v2 #book.ledger #btn-submit { right: 26px; bottom: 22px; font-size: 22px; padding: 10px 44px; letter-spacing: 0.3em; border: 2px solid #e8c072; border-radius: 6px;
+  box-shadow: 0 0 0 1px #3a0c08, 0 0 0 4px #b88a40, 0 4px 14px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,230,170,0.45); }
+
+/* ---- 人物檔案 ---- */
+body.v2 .v2sheet .people-top { grid-template-columns: 1.6fr 1fr; gap: 14px; }
+body.v2 .v2sheet .people-grid { gap: 12px; grid-auto-rows: 1fr; height: 100%; }
+body.v2 .v2sheet .colscroll { padding: 4px; }
+body.v2 .pcard.v2card { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 12px 12px 10px; position: relative; overflow: visible;
+  background: url("../assets/ui/paper.jpg") center/cover; border: 2px solid #c99a4e; border-radius: 6px;
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, 0 6px 14px rgba(0,0,0,0.5); }
+body.v2 .pcard.v2card::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(160,110,50,0.55); border-radius: 3px; pointer-events: none;
+  background: radial-gradient(circle at 0 0, #c99a4e 0 4px, transparent 5px), radial-gradient(circle at 100% 0, #c99a4e 0 4px, transparent 5px),
+    radial-gradient(circle at 0 100%, #c99a4e 0 4px, transparent 5px), radial-gradient(circle at 100% 100%, #c99a4e 0 4px, transparent 5px); }
+body.v2 .pcard.v2card .phead { display: flex; gap: 10px; align-items: center; }
+body.v2 .pcard.v2card .pinfo { min-width: 0; }
+body.v2 .pcard.v2card h3 { font-size: 21px; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(160,110,50,0.6); }
+body.v2 .pcard.v2card .bio { margin: 0; -webkit-line-clamp: 3; font-size: 12px; color: #4b3424; }
+body.v2 .pcard.v2card .pslots { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+body.v2 .pcard.v2card .slotline { grid-template-columns: 2.8em 1fr; margin: 0; font-size: 14px; }
+body.v2 .pcard.v2card .slotline > span { color: #3a2418; font-weight: 700; }
+body.v2 .pcard.v2card .slot { min-height: 28px; padding: 3px 8px; font-size: 13px; background: rgba(255,250,235,0.55); border: 1px dashed #a4834f; border-radius: 3px; color: #8a7360; text-align: center; }
+body.v2 .web { background: linear-gradient(180deg, #3a1a10, #1f0d08); border: 2px solid #c99a4e; border-radius: 6px;
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, inset 0 0 40px rgba(0,0,0,0.6); padding: 10px; margin: 4px; }
+body.v2 .web h3 { text-align: center; color: var(--v2-gold); font-size: 20px; letter-spacing: 0.2em; font-weight: 700; margin: 2px 0 4px; }
+body.v2 .web .edge-line { stroke: #b8873e; stroke-width: 1.8; }
+
+/* ---- 劇情 ---- */
+body.v2 .v2sheet .story-layout { grid-template-columns: 172px 1fr 246px; gap: 14px; }
+body.v2 .v2sheet .namelist { gap: 10px; padding: 4px; }
+body.v2 .namepick.allpick { text-align: center; font-size: 20px; padding: 12px 8px; background: linear-gradient(180deg, #fff2b8, #e6b65a 55%, #b77a2a); color: var(--v2-ink); border: 2px solid #fff0c0; border-radius: 6px;
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 3px #b88a40, 0 3px 8px rgba(0,0,0,0.5); letter-spacing: 0.3em; }
+body.v2 .namepick.v2pick { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 17px; border-radius: 6px;
+  background: linear-gradient(180deg, #4a2418, #26100a); border: 2px solid #c99a4e; box-shadow: 0 0 0 1px #2a120c, 0 2px 6px rgba(0,0,0,0.5);
+  color: color-mix(in srgb, var(--c) 40%, #ffedc5) !important; }
+body.v2 .namepick.v2pick.on, body.v2 .namepick.allpick.on { box-shadow: 0 0 0 1px #2a120c, 0 0 0 3px #f3d27e, 0 0 14px rgba(243,210,126,0.55); }
+body.v2 .namepick.v2pick.on { background: linear-gradient(180deg, #6a3020, #3a160d); }
+body.v2 .namepick.allpick.on { color: var(--v2-ink) !important; background: linear-gradient(180deg, #fff2b8, #e6b65a 55%, #b77a2a); }
+body.v2 .v2sheet .story { background: url("../assets/ui/paper.jpg") center/cover; border: 2px solid #c99a4e; border-radius: 6px; padding: 14px 20px; margin: 4px;
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, inset 0 0 30px rgba(120,70,20,0.25); }
+body.v2 .v2sheet .story .lead { font-size: 19px; color: #2a1810; padding-bottom: 8px; border-bottom: 1px solid rgba(160,110,50,0.6); }
+body.v2 .v2sheet .prow { grid-template-columns: 34px 1fr auto; align-items: center; padding: 5px 4px; border-top: 0; border-bottom: 1px solid rgba(160,110,50,0.25); }
+body.v2 .v2sheet .prow .pno { color: #8e2a20; font-weight: 700; padding: 0; }
+body.v2 .v2sheet .prow p { font-size: 15px; }
+body.v2 .lockbadge { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #6b5040; white-space: nowrap; }
+body.v2 .lockbadge svg { width: 12px; height: 14px; }
+body.v2 #book.ledger .v2sheet .slot.name-slot { min-height: 1.5em; border: 1px solid #a33a2c; border-radius: 6px; background: #fffaf0; justify-content: center; align-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6); }
+body.v2 #book.ledger .v2sheet .slot.name-slot:empty::before { content: "姓名"; color: #a0322a; font-size: 12px; }
+body.v2 .donutpane.v2dial { background: linear-gradient(180deg, #3a1a10, #1f0d08); border: 2px solid #c99a4e; border-radius: 6px; margin: 4px; padding: 12px 14px;
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+body.v2 .v2dial h3 { color: var(--v2-gold); font-size: 20px; letter-spacing: 0.24em; margin: 0 0 6px; }
+body.v2 .v2dial .clockdial { width: min(176px, 100%); margin: 0 auto; display: block; flex: none; }
+body.v2 .v2dial ul { padding: 8px 2px 0; line-height: 1.9; font-size: 14px; }
+body.v2 .v2dial li { display: flex; justify-content: space-between; color: #f3e0b8; }
+body.v2 .v2dial li b { font-weight: 600; color: #ffedc5; }
+body.v2 .v2dial .orn { height: 10px; margin: 6px 0 4px; background: linear-gradient(90deg, transparent, #c99a4e 30%, #fff2b8 50%, #c99a4e 70%, transparent) center/100% 1px no-repeat; position: relative; }
+body.v2 .v2dial .orn::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; background: #ecc27d; transform: translate(-50%, -50%) rotate(45deg); }
+body.v2 .v2dial .fine { text-align: center; color: #e7d3aa; font-size: 13px; margin: 2px 0 8px; }
+body.v2 .v2dial .lampbooks { display: block; width: 100%; min-height: 0; flex: 1 1 auto; object-fit: cover; border: 1px solid #c99a4e; border-radius: 4px; }
+body.v2 .pin[data-loc="sugar"] .pin-dot { background-image: url("../assets/ui/pin_2.png"); }
+body.v2 .pin[data-loc="li"] .pin-dot { background-image: url("../assets/ui/pin_3.png"); }
+body.v2 .pin[data-loc="shimu"] .pin-dot { background-image: url("../assets/ui/pin_4.png"); }
+body.v2 .v2dial .lampbooks { flex: none; height: auto; aspect-ratio: 238 / 149; object-fit: cover; margin-top: auto; }
+body.v2 .v2dial .clockdial { width: min(176px, 100%, 24vh); }
+@media (min-height: 900px) { body.v2 .v2dial .clockdial { width: min(220px, 100%); } }
+body.v2 #book.ledger .bookmap { padding-bottom: 64px; }

@@ -375,6 +375,8 @@
     state.coach = false;
     state.cam = 0;
     showScreen("play");
+    // 切換地點後把焦點從剛點的按鈕移開，否則 M／空白鍵會被按鈕吃掉，看起來像卡住。
+    if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
     syncCoach();
     syncHud();
     save();
@@ -685,7 +687,7 @@
   function relationshipSvg() {
     const VBW = 520;
     const VBH = 500;
-    const R = 20;
+    const R = isV2() ? 24 : 20;
     const GAP = 7;
     const pos = {
       "陳清源": [250, 78],
@@ -836,17 +838,46 @@
         }
       }
       badges.push(best);
-      badgeSvg += textEl("edge-word", best.cx, best.cy, shown, "#3a2a1c", 13);
+      if (isV2() && shown === "?") badgeSvg += `<circle class="edge-q" cx="${best.cx.toFixed(1)}" cy="${best.cy.toFixed(1)}" r="9" fill="#2a140c" stroke="#d9a24a" stroke-width="1.4" pointer-events="none"/><text x="${best.cx.toFixed(1)}" y="${best.cy.toFixed(1)}" fill="#ecc27d" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none">?</text>`;
+      else badgeSvg += textEl("edge-word", best.cx, best.cy, shown, "#3a2a1c", 13);
     }
     const lines = segments.map((seg) => `<line class="edge-line" data-rel="${esc(seg.rel.id)}" x1="${seg.x1.toFixed(1)}" y1="${seg.y1.toFixed(1)}" x2="${seg.x2.toFixed(1)}" y2="${seg.y2.toFixed(1)}" stroke="#b08968" stroke-width="1.6" pointer-events="none"/>`).join("");
     const dots = PEOPLE.map((p) => {
       const [x, y] = pos[p.name];
       const nb = nameBoxes[p.name];
+      if (isV2()) return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R + 3}" fill="#f3e2bd" stroke="url(#nodegold)" stroke-width="4" pointer-events="none"/>` +
+        `<image href="${PORTRAIT[p.name]}" x="${x - R}" y="${y - R}" width="${R * 2}" height="${R * 2}" clip-path="url(#face)" preserveAspectRatio="xMidYMin slice" pointer-events="none"/>` +
+        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 14);
       return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R}" fill="#fffaf2" stroke="${p.color}" stroke-width="2.4" pointer-events="none"/>` +
         `<image href="${PORTRAIT[p.name]}" x="${x - 15}" y="${y - 15}" width="30" height="30" clip-path="url(#face)" pointer-events="none"/>` +
         textEl("node-name", nb.cx, nb.cy, p.name, p.color, 14);
     }).join("");
-    return `<svg viewBox="0 0 ${VBW} ${VBH}" font-family="WenQuanYi Micro Hei, PingFang TC, Microsoft JhengHei, sans-serif"><defs><clipPath id="face" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>${lines}${dots}${badgeSvg}</svg>`;
+    return `<svg viewBox="0 0 ${VBW} ${VBH}" font-family="WenQuanYi Micro Hei, PingFang TC, Microsoft JhengHei, sans-serif"><defs><linearGradient id="nodegold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset="0.5" stop-color="#d9a24a"/><stop offset="1" stop-color="#8a5a22"/></linearGradient><clipPath id="face" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>${lines}${dots}${badgeSvg}</svg>`;
+  }
+  function isV2() { return document.body.classList.contains("v2"); }
+  function face(name, cls) {
+    return '<span class="' + (cls || "goldface") + '"><img src="' + PORTRAIT[name] + '" alt=""></span>';
+  }
+  function clockDial(pc) {
+    const R = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+    let ticks = "";
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const r0 = i % 5 === 0 ? 84 : 87;
+      ticks += '<line x1="' + (100 + Math.sin(a) * r0).toFixed(1) + '" y1="' + (100 - Math.cos(a) * r0).toFixed(1) + '" x2="' + (100 + Math.sin(a) * 91).toFixed(1) + '" y2="' + (100 - Math.cos(a) * 91).toFixed(1) + '" stroke="#c99a4e" stroke-width="' + (i % 5 === 0 ? 1.6 : 0.7) + '"/>';
+    }
+    const nums = R.map((t, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return '<text x="' + (100 + Math.sin(a) * 74).toFixed(1) + '" y="' + (100 - Math.cos(a) * 74).toFixed(1) + '" fill="#d9b36a" font-size="9" text-anchor="middle" dominant-baseline="central" font-family="serif">' + t + '</text>';
+    }).join("");
+    return '<svg class="clockdial" viewBox="0 0 200 200" aria-hidden="true">' +
+      '<defs><linearGradient id="dialgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset="0.45" stop-color="#d9a24a"/><stop offset="1" stop-color="#8a5a22"/></linearGradient></defs>' +
+      '<circle cx="100" cy="100" r="97" fill="#1d0d08" stroke="url(#dialgold)" stroke-width="4"/>' +
+      '<circle cx="100" cy="100" r="92" fill="none" stroke="#5a2d16" stroke-width="1"/>' + ticks + nums +
+      '<circle cx="100" cy="100" r="58" fill="none" stroke="#3a1d12" stroke-width="9"/>' +
+      '<circle cx="100" cy="100" r="58" fill="none" stroke="url(#dialgold)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="' + Math.max(0.01, pc) + ' ' + (100 - pc + 0.01) + '" transform="rotate(-90 100 100)"/>' +
+      '<circle cx="100" cy="100" r="50" fill="none" stroke="#c99a4e" stroke-width="0.8"/>' +
+      '<text x="100" y="102" fill="#ffedc5" font-size="34" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="serif">' + pc + '%</text></svg>';
   }
   function peopleHtml() {
     const cards = PEOPLE.map((p) => {
@@ -859,6 +890,7 @@
             : `<div class="slot" data-accept="kw" data-person="${esc(p.name)}" data-field="${f}">拖入關鍵字</div>`) +
           `</div>`;
       }).join("");
+      if (isV2()) return `<article class="pcard v2card" style="--c:${p.color}"><div class="phead">${face(p.name)}<div class="pinfo"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="bio">${esc(p.role)}</p></div></div><div class="pslots">${fields}</div></article>`;
       return `<article class="pcard" style="--c:${p.color}"><img src="${PORTRAIT[p.name]}" alt=""><div class="body"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="bio">${esc(p.role)}</p>${fields}</div></article>`;
     }).join("");
     const web = `<div class="web"><h3>人物關係網</h3><div class="relmap">${relationshipSvg()}</div></div>`;
@@ -866,10 +898,12 @@
     const pool = found.length
       ? found.map(kwChip).join("")
       : `<p class="empty">找到帶關鍵字的線索後，字會出現在這裡。</p>`;
+    if (isV2()) return `<div class="sheet people v2sheet"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar v2pool"><h3>關鍵字詞</h3><div class="pool">${pool}</div></div></div>`;
     return `<div class="sheet people"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar"><h3>關鍵字池</h3><div class="pool">${pool}</div></div></div>`;
   }
   function lockedRow(n, head) {
     const lead = head ? `${esc(head)} ` : "";
+    if (isV2()) return `<article class="prow locked"><div class="pno">${n}</div><div><p>${head ? esc(head) : "段落 " + n}</p></div><span class="lockbadge"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="#6b5040" stroke-width="1.6"/><rect x="1" y="6" width="10" height="8" rx="1.2" fill="#6b5040"/></svg>未解鎖</span></article>`;
     return `<article class="prow locked"><div class="pno">${n}</div><div><p>${lead}<span class="lock">【段落${n}】（未解鎖）</span></p></div></article>`;
   }
   function paraRow(p) {
@@ -889,7 +923,7 @@
       return `<article class="prow${nFilled === 1 ? " half" : ""}"><div class="pno">${n}</div><div><p style="color:${personOf(rel.gaps[0]).color}">${sentence}</p>${half}</div></article>`;
     }
     if (p.kind === "final") {
-      if (!open) return `<article class="prow locked"><div class="pno">${n}</div><div><p>【段落${n}】（未解鎖）</p></div></article>`;
+      if (!open) return lockedRow(n, "");
       return `<article class="prow"><div class="pno">${n}</div><div>${boldLead(p.text, "#2a2118")}</div></article>`;
     }
     const c = clueById(p.clue);
@@ -920,6 +954,11 @@
     const rows = PARAS.filter((p) => paraBelongs(p, state.storyWho)).map(paraRow).join("") || `<p class="empty">這個人還沒有寫進劇情。</p>`;
     const side = `<div class="donutpane"><h3>還原度</h3><div class="donut"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#3a2c22" stroke-width="3"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#c6a15a" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="${pc} ${100 - pc}"/></svg><b>${pc}%</b></div><ul><li>人物格 ${state.slots.size}/18</li><li>關係句名字格 ${nameN}/14</li><li>已解鎖段落 ${unlockedCount()}/28</li></ul><p class="fine">選左邊的人，看他的段落。名字拖進空格，填對就留在那裡。</p></div>`;
     const names = PEOPLE.map((p) => `<span class="chip namechip" data-payload="name:${esc(p.name)}" style="background:${p.color}">${esc(p.name)}</span>`).join("");
+    if (isV2()) {
+      const vpicks = PEOPLE.map((p) => `<button type="button" class="namepick v2pick${state.storyWho === p.name ? " on" : ""}" data-who="${esc(p.name)}" style="--c:${p.color}">${face(p.name, "goldface sm")}<span>${esc(p.name)}</span></button>`).join("");
+      const vside = `<div class="donutpane v2dial"><h3>還原度</h3>${clockDial(pc)}<ul><li><span>人物格</span><b>${state.slots.size} / 18</b></li><li><span>關係句名字格</span><b>${nameN} / 14</b></li><li><span>已解鎖段落</span><b>${unlockedCount()} / 28</b></li></ul><div class="orn"></div><p class="fine">選取人物，查看相關段落。</p><img class="lampbooks" src="assets/ui/lamp_books.jpg" alt=""></div>`;
+      return `<div class="sheet soup v2sheet"><div class="story-layout"><aside class="namelist"><button type="button" class="namepick allpick${state.storyWho === "全部" ? " on" : ""}" data-who="全部">全部</button>${vpicks}</aside><div class="story colscroll"><p class="lead">${esc(BIG_HEAD)}</p>${rows}<p class="lead">${esc(BIG_TAIL)}</p></div>${vside}</div><div class="poolbar v2pool"><h3>名字池</h3><div class="pool">${names}<span class="poolhint">拖入空格，填對就會留在原位。</span></div></div></div>`;
+    }
     return `<div class="sheet soup"><div class="story-layout"><aside class="namelist"><button type="button" class="namepick${state.storyWho === "全部" ? " on" : ""}" data-who="全部">全部</button>${picks}</aside><div class="story colscroll"><p class="lead">${esc(BIG_HEAD)}</p>${rows}<p class="lead">${esc(BIG_TAIL)}</p></div>${side}</div><div class="poolbar"><h3>名字池（拖到空格，填對就留在那裡）</h3><div class="pool">${names}</div></div></div>`;
   }
   function mapHtml() {
@@ -936,8 +975,9 @@
       const title = label + (here && state.past ? "（過去）" : "");
       return `<button type="button" class="pin${here ? " here" : ""}" data-go="${id}" style="left:${left};top:${top}"><span class="pin-label">${title}<span class="pin-status">線索 ${found}/${list.length}</span></span><span class="pin-dot"></span></button>`;
     }).join("");
-    const note = state.past ? "先站回放置處，按空白鍵收回懷錶，才能去別的地方。" : "點地名過去。師母家只有現在。";
-    return `<div class="bookmap"><div class="mapscore">還原度 ${percent()}%</div><div class="bookmap-frame">${svg ? svg.outerHTML : ""}${pins}</div><p>${note}</p></div>`;
+    const note = state.past ? `<p>先站回放置處，按空白鍵收回懷錶，才能去別的地方。</p>` : "";
+    const img = isV2() ? `<img class="town-img" src="assets/ui/town.jpg" alt="">` : "";
+    return `<div class="bookmap"><div class="mapscore">還原度 ${percent()}%</div><div class="bookmap-frame"><div class="town-fit">${img}${svg ? svg.outerHTML : ""}${pins}</div></div>${note}</div>`;
   }
   function paraPlain(p) {
     if (!paraOpen(p)) return "";
@@ -1096,23 +1136,7 @@
     if (!blocked(x + dx, y + dy)) { x += dx; y += dy; }
     else if (!blocked(x + dx, y)) x += dx;
     else if (!blocked(x, y + dy)) y += dy;
-    const w = activeWatch();
-    if (w) {
-      const ddx = x - w.x;
-      const ddy = y - w.y;
-      const dist = Math.hypot(ddx, ddy) || 1;
-      const max = w.r - 14;
-      if (dist > max) {
-        const cx = w.x + (ddx / dist) * max;
-        const cy = w.y + (ddy / dist) * max;
-        if (!blocked(cx, cy)) { x = cx; y = cy; }
-        else { x = oldX; y = oldY; }
-        if (!state.rimTold) {
-          state.rimTold = true;
-          toast("懷錶只照得到這個圓。");
-        }
-      }
-    }
+    // 允許玩家自由走出懷錶圓圈範圍，不再把玩家困在圈內。
     if (dx || dy) {
       if (Math.abs(dx) > Math.abs(dy)) state.facing = dx > 0 ? "e" : "w";
       else state.facing = dy > 0 ? "s" : "n";
@@ -1244,7 +1268,24 @@
     const w = src.width;
     const h = src.height;
     if (!w || !h) return;
-    const image = s.getImageData(0, 0, w, h);
+    let image;
+    try {
+      image = s.getImageData(0, 0, w, h);
+    } catch (err) {
+      // file:// 直接開啟時畫布會被視為跨來源，getImageData 會丟錯並讓整個遊戲迴圈停住。改用濾鏡轉灰階。
+      if (!grayBuf) grayBuf = document.createElement("canvas");
+      grayBuf.width = w;
+      grayBuf.height = h;
+      const t = grayBuf.getContext("2d");
+      t.setTransform(1, 0, 0, 1, 0, 0);
+      t.filter = "grayscale(1)";
+      t.clearRect(0, 0, w, h);
+      t.drawImage(src, 0, 0);
+      t.filter = "none";
+      s.clearRect(0, 0, w, h);
+      s.drawImage(grayBuf, 0, 0);
+      return;
+    }
     const d = image.data;
     for (let i = 0; i < d.length; i += 4) {
       const y = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
@@ -1295,9 +1336,12 @@
       }
       fitBuf(pastBuf);
       ctx = pastCtx;
-      paintWorld("past");
-      grayCanvas(pastBuf);
-      ctx = prev;
+      try {
+        paintWorld("past");
+        grayCanvas(pastBuf);
+      } finally {
+        ctx = prev;
+      }
       const w = activeWatch();
       const sx = view.w / 2 + (w.x - state.px);
       const sy = view.h / 2 + (w.y - state.py);
@@ -1979,18 +2023,7 @@
       x = L.spawn.x;
       y = L.spawn.y;
     }
-    if (state.past) {
-      const w = activeWatch();
-      const dist = Math.hypot(x - w.x, y - w.y);
-      if (dist > w.r - 24) {
-        const ang = dist < 1 ? -Math.PI / 2 : Math.atan2(y - w.y, x - w.x);
-        let nx = w.x + Math.cos(ang) * (w.r * 0.55);
-        let ny = w.y + Math.sin(ang) * (w.r * 0.55);
-        if (blocked(nx, ny)) { nx = w.x; ny = w.y; }
-        if (blocked(nx, ny)) state.past = null;
-        else { x = nx; y = ny; }
-      }
-    }
+    // 不強制把玩家拉回懷錶圓圈內。
     state.px = x;
     state.py = y;
   }
@@ -2090,9 +2123,9 @@
   }
 
   function bind() {
-    document.getElementById("btn-letter").addEventListener("click", () => showScreen("letter"));
+    document.getElementById("btn-letter").addEventListener("click", () => showScreen("help"));
     document.getElementById("btn-to-help").addEventListener("click", () => showScreen("help"));
-    document.getElementById("btn-help-letter").addEventListener("click", () => showScreen("letter"));
+    document.getElementById("btn-help-letter").addEventListener("click", () => showScreen("title"));
     document.getElementById("btn-back-title").addEventListener("click", () => showScreen("title"));
     document.getElementById("btn-resume").addEventListener("click", () => { if (state.loc) showScreen("play"); });
     document.getElementById("btn-help-resume").addEventListener("click", () => { if (state.loc) showScreen("play"); });
@@ -2167,7 +2200,7 @@
       drag.ghost.remove();
       drag = null;
       el.bookBody.querySelectorAll(".slot.hot").forEach((n) => n.classList.remove("hot"));
-      if (moved) swallowClick = true;
+      if (moved) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 0); }
       if (slot) applyPayload(payload, slot);
     }
     el.bookBody.addEventListener("pointerdown", (ev) => {
@@ -2266,7 +2299,7 @@
         if (el.submit && !el.submit.classList.contains("hidden")) { el.submit.classList.add("hidden"); return; }
         if (state.book) closeBook();
         else if (state.dialog) closeDialog();
-        else if (state.screen === "help") showScreen(state.loc ? "play" : "letter");
+        else if (state.screen === "help") showScreen(state.loc ? "play" : "title");
         else if (state.screen === "letter") showScreen(state.loc ? "play" : "title");
         else if (state.coach) dismissCoach();
         return;
@@ -2280,7 +2313,8 @@
         }
         return;
       }
-      if (ev.target && ev.target.tagName === "BUTTON") return;
+      if (ev.target && ev.target.tagName === "BUTTON" && state.screen === "play" && !state.book && !state.dialog && ev.target.closest("#hud, .sidebtns, .hud, #btn-render, #btn-leave, #btn-book, #btn-watch")) ev.target.blur();
+      else if (ev.target && ev.target.tagName === "BUTTON") return;
       if (ev.code === "Space" && !paused()) toggleWatch();
       if (ev.code === "KeyM" && state.screen === "play" && !state.dialog && !state.coach) {
         if (state.past) toast("先站回放置處，按空白鍵收回懷錶。");
@@ -2293,7 +2327,7 @@
           if (primary) primary.act();
           return;
         }
-        if (state.screen === "title") showScreen("letter");
+        if (state.screen === "title") showScreen("help");
         else if (state.screen === "letter") showScreen("help");
         else if (state.screen === "help") showScreen(state.loc ? "play" : "map");
       }
@@ -2718,9 +2752,15 @@
     last = now;
     time += dt;
     if (state.screen === "play" && loc()) {
-      update(dt);
-      draw();
-      syncHud();
+      try {
+        update(dt);
+        draw();
+        syncHud();
+      } catch (err) {
+        // 單一畫格出錯不能讓整個遊戲卡死。
+        ctx = canvas.getContext("2d");
+        if (!frame.warned) { frame.warned = true; console.warn("frame error", err); }
+      }
     }
     frames += 1;
     if (SHOT && frames >= 12 && artReady()) return;
