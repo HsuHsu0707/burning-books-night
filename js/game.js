@@ -59,6 +59,7 @@
     hudPct: document.getElementById("hud-pct"),
     hudClues: document.getElementById("hud-clues"),
     hudBar: document.getElementById("hud-bar"),
+    locEraBadge: document.getElementById("loc-era-badge"),
     watchBtn: document.getElementById("btn-watch"),
     renderBtn: document.getElementById("btn-render"),
     continueBtn: document.getElementById("btn-continue"),
@@ -285,6 +286,7 @@
     if (name !== "play") {
       state.book = false;
       el.book.classList.add("hidden");
+      document.body.classList.remove("book-open");
       closeDialog();
     }
     renderLetter();
@@ -328,11 +330,17 @@
     if (got > 0) return "線索 " + got + "／" + here.length;
     return "已前往";
   }
+  function clueTally(id) {
+    const list = CLUES.filter((c) => c.loc === id);
+    const found = list.filter((c) => state.clues.has(c.id)).length;
+    return "線索 " + found + " / " + list.length + (id === "shimu" ? "　僅限現在" : "");
+  }
   function renderPins() {
     for (const node of document.querySelectorAll(".pin-status")) {
       const id = node.dataset.status;
-      node.textContent = pinStatus(id);
-      node.closest(".pin").classList.toggle("done", pinStatus(id) === "時刻已記入" || pinStatus(id) === "可以結案");
+      node.textContent = clueTally(id);
+      const pin = node.closest(".pin");
+      if (pin) pin.classList.toggle("done", pinStatus(id) === "時刻已記入" || pinStatus(id) === "可以結案");
     }
   }
 
@@ -589,11 +597,13 @@
     state.book = true;
     if (tab) state.tab = tab;
     el.book.classList.remove("hidden");
+    document.body.classList.add("book-open");
     renderBook();
   }
   function closeBook() {
     state.book = false;
     el.book.classList.add("hidden");
+    document.body.classList.remove("book-open");
   }
   function toggleBook() {
     if (state.book) closeBook();
@@ -968,12 +978,13 @@
       ["sugar", "9%", "48%", "糖廠倉庫與甘蔗田"],
       ["li", "57%", "62%", "李家"],
       ["shimu", "86%", "52%", "師母家"],
-    ].map(([id, left, top, label]) => {
+    ].map(([id, left, top, label], idx) => {
       const list = CLUES.filter((c) => c.loc === id);
       const found = list.filter((c) => state.clues.has(c.id)).length;
       const here = state.loc === id;
       const title = label + (here && state.past ? "（過去）" : "");
-      return `<button type="button" class="pin${here ? " here" : ""}" data-go="${id}" style="left:${left};top:${top}"><span class="pin-label">${title}<span class="pin-status">線索 ${found}/${list.length}</span></span><span class="pin-dot"></span></button>`;
+      const pin = "assets/ui/pins/pin_" + (idx + 1) + ".svg";
+      return `<button type="button" class="pin${here ? " here" : ""}" data-go="${id}" style="left:${left};top:${top}"><span class="pin-label">${title}<span class="pin-status">線索 ${found} / ${list.length}</span></span><img class="pin-dot" src="${pin}" alt=""></button>`;
     }).join("");
     const note = state.past ? `<p>先站回放置處，按空白鍵收回懷錶，才能去別的地方。</p>` : "";
     const img = isV2() ? `<img class="town-img" src="assets/ui/town.jpg" alt="">` : "";
@@ -2034,7 +2045,7 @@
     for (const node of btn.querySelectorAll("[data-mode]")) {
       node.classList.toggle("on", node.dataset.mode === mode);
     }
-    btn.setAttribute("aria-label", mode === "graybox" ? "目前是一版，點一下換成二版" : "目前是二版，點一下換成一版");
+    btn.setAttribute("aria-label", mode === "graybox" ? "目前是白膜，點一下換成圖片" : "目前是圖片，點一下換成白膜");
     document.body.classList.toggle("v2", mode === "art");
     document.body.classList.toggle("v1", mode !== "art");
   }
@@ -2070,8 +2081,12 @@
   function syncHud() {
     if (state.screen !== "play") return;
     const L = loc();
-    el.locName.textContent = L.name + (state.past ? "（過去）" : "");
+    el.locName.textContent = L.name;
     el.locEra.textContent = eraText();
+    if (el.locEraBadge) {
+      el.locEraBadge.textContent = state.past ? "過去" : "現在";
+      el.locEraBadge.classList.toggle("past", !!state.past);
+    }
     if (el.hudClues) el.hudClues.textContent = locClueCount();
     el.locEra.classList.toggle("past", !!state.past);
     el.locGoal.textContent = "";
@@ -2130,7 +2145,9 @@
     document.getElementById("btn-resume").addEventListener("click", () => { if (state.loc) showScreen("play"); });
     document.getElementById("btn-help-resume").addEventListener("click", () => { if (state.loc) showScreen("play"); });
     document.getElementById("btn-map").addEventListener("click", () => showScreen("map"));
-    document.getElementById("btn-map-title").addEventListener("click", () => showScreen("title"));
+    for (const card of document.querySelectorAll(".place-card")) {
+      card.addEventListener("click", () => enterLoc(card.dataset.loc));
+    }
     el.continueBtn.addEventListener("click", () => showScreen("map"));
     el.resetBtn.addEventListener("click", () => {
       localStorage.removeItem(KEY);
@@ -2327,7 +2344,7 @@
           if (primary) primary.act();
           return;
         }
-        if (state.screen === "title") showScreen("help");
+        if (state.screen === "title") showScreen("letter");
         else if (state.screen === "letter") showScreen("help");
         else if (state.screen === "help") showScreen(state.loc ? "play" : "map");
       }
