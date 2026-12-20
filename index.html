@@ -17,7 +17,6 @@
 
   <div class="ppt-stage" aria-hidden="true">
     <img class="ppt-chrome ppt-chrome-clocks" src="assets/ui/ornaments/chrome.svg" alt="">
-    <img class="ppt-chrome ppt-chrome-sparks" src="assets/ui/ornaments/frame-sparks.svg" alt="">
     <img class="ppt-chrome ppt-chrome-frame" src="assets/ui/ornaments/frame-border.svg" alt="">
   </div>
   <canvas id="sparkle-trail" aria-hidden="true"></canvas>
@@ -29,6 +28,7 @@
       <source src="assets/ui/cover_video.mp4" type="video/mp4">
     </video>
     <div class="cover-shade" aria-hidden="true"></div>
+    <div class="scene-sparks" aria-hidden="true"></div>
     <article class="cover-lockup">
       <h1 class="cover-title"><img src="assets/ui/title.png" alt="燒書之夜"></h1>
       <span class="title-spark title-spark-l" aria-hidden="true"></span>
@@ -42,6 +42,7 @@
   </section>
 
   <section class="screen" data-screen="letter" id="screen-letter">
+    <div class="scene-sparks" aria-hidden="true"></div>
     <article class="folder letter">
       <p class="eyebrow"><span class="lt-title">委託信</span><span class="lt-sep">　·　</span><span class="lt-date">民國一一五年</span></p>
       <div class="letter-rule" aria-hidden="true"></div>
@@ -56,6 +57,7 @@
   </section>
 
   <section class="screen" data-screen="help" id="screen-help">
+    <div class="scene-sparks" aria-hidden="true"></div>
     <article class="folder letter">
       <div class="help-head"><h2>怎麼調查</h2><p class="eyebrow">操作與教學</p></div>
       <div class="help-cols">
@@ -80,6 +82,7 @@
   </section>
 
   <section class="screen" data-screen="map" id="screen-map">
+    <div class="scene-sparks" aria-hidden="true"></div>
     <div class="map-wrap">
       <div class="map-head">
         <div>
@@ -235,6 +238,7 @@
   </div>
 
   <aside id="book" class="ledger hidden" aria-label="紀錄簿">
+    <div class="scene-sparks" aria-hidden="true"></div>
     <header class="bookhead">
       <h2>燒書之夜</h2>
       <nav>
@@ -290,7 +294,12 @@
     </div>
   </div>
 
-  <div id="toast" role="status"></div>
+  <div id="toast" role="status">
+    <span class="toast-star" aria-hidden="true"></span>
+    <span class="toast-kicker"></span>
+    <strong class="toast-title"></strong>
+    <span class="toast-sub"></span>
+  </div>
   <div id="flash"></div>
 
   <script src="js/content.js"></script>
