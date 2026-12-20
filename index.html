@@ -17,7 +17,8 @@
 
   <div class="ppt-stage" aria-hidden="true">
     <img class="ppt-chrome ppt-chrome-clocks" src="assets/ui/ornaments/chrome.svg" alt="">
-    <img class="ppt-chrome ppt-chrome-frame" src="assets/ui/ornaments/frame.svg" alt="">
+    <img class="ppt-chrome ppt-chrome-sparks" src="assets/ui/ornaments/frame-sparks.svg" alt="">
+    <img class="ppt-chrome ppt-chrome-frame" src="assets/ui/ornaments/frame-border.svg" alt="">
   </div>
   <canvas id="sparkle-trail" aria-hidden="true"></canvas>
 
@@ -230,7 +231,7 @@
       <span><kbd>G</kbd> 白膜／圖片</span>
     </div>
     <div class="prompt" id="prompt"></div>
-    <button type="button" id="btn-watch">懷錶</button>
+    <button type="button" id="btn-watch" aria-label="懷錶"><span>懷錶</span></button>
   </div>
 
   <aside id="book" class="ledger hidden" aria-label="紀錄簿">
@@ -249,7 +250,7 @@
       <button type="button" class="ghost ppt-btn secondary" id="book-close">關閉 ×</button>
     </header>
     <div id="book-body"></div>
-    <button type="button" class="ppt-btn primary" id="btn-submit">繳交</button>
+    <button type="button" class="ppt-btn primary" id="btn-submit" aria-label="繳交"><span>繳交</span></button>
   </aside>
 
   <div id="submit-view" class="hidden" role="dialog">

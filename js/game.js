@@ -88,7 +88,7 @@
     fade: 0,
     trans: null,
     book: false,
-    tab: "map",
+    tab: "bag",
     split: 0,
     split0: 0,
     bagId: null,
@@ -607,7 +607,7 @@
   }
   function toggleBook() {
     if (state.book) closeBook();
-    else openBook();
+    else openBook("bag");
   }
   function clueSrc(id) {
     const n = String(Number(String(id).replace(/\D/g, ""))).padStart(2, "0");
@@ -1216,12 +1216,15 @@
   }
   function camera() {
     const view = viewSize();
-    const L = loc();
-    let x = state.px - view.w / 2;
-    let y = state.py - view.h / 2;
-    x = Math.max(0, Math.min(x, Math.max(0, L.w - view.w)));
-    y = Math.max(0, Math.min(y, Math.max(0, L.h - view.h)));
-    return { x, y, w: view.w, h: view.h };
+    const L = loc() || { w: view.w, h: view.h };
+    const scale = Math.max(1, view.w / Math.max(1, L.w), view.h / Math.max(1, L.h));
+    const viewW = view.w / scale;
+    const viewH = view.h / scale;
+    let x = state.px - viewW / 2;
+    let y = state.py - viewH / 2;
+    x = Math.max(0, Math.min(x, Math.max(0, L.w - viewW)));
+    y = Math.max(0, Math.min(y, Math.max(0, L.h - viewH)));
+    return { x, y, w: viewW, h: viewH, scale, viewW: view.w, viewH: view.h };
   }
 
   function baseColor() { return "#cbbfa6"; }
@@ -1238,12 +1241,13 @@
   function paintWorld(mode) {
     const view = viewSize();
     const L = loc();
+    const cam = camera();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, view.w, view.h);
     ctx.fillStyle = state.renderMode !== "graybox" && L.edge ? L.edge : "#c5b79a";
     ctx.fillRect(0, 0, view.w, view.h);
-    ctx.translate(view.w / 2, view.h / 2);
-    ctx.translate(-state.px, -state.py);
+    ctx.scale(cam.scale, cam.scale);
+    ctx.translate(-cam.x, -cam.y);
     ctx.fillStyle = baseColor();
     ctx.fillRect(0, 0, L.w, L.h);
     if (state.renderMode === "graybox") {
@@ -1354,22 +1358,23 @@
         ctx = prev;
       }
       const w = activeWatch();
-      const sx = view.w / 2 + (w.x - state.px);
-      const sy = view.h / 2 + (w.y - state.py);
+      const cam = camera();
+      const sx = (w.x - cam.x) * cam.scale;
+      const sy = (w.y - cam.y) * cam.scale;
       const a0 = state.split - SWEEP / 2;
       const a1 = state.split + SWEEP / 2;
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.arc(sx, sy, w.r, a0, a1);
+      ctx.arc(sx, sy, w.r * cam.scale, a0, a1);
       ctx.closePath();
       ctx.clip();
       ctx.drawImage(pastBuf, 0, 0, pastBuf.width, pastBuf.height, 0, 0, view.w, view.h);
       ctx.restore();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.translate(view.w / 2, view.h / 2);
-      ctx.translate(-state.px, -state.py);
+      ctx.scale(cam.scale, cam.scale);
+      ctx.translate(-cam.x, -cam.y);
       drawRange(w, true);
       drawWatchIcon(w, true);
       ctx.beginPath();
@@ -2098,7 +2103,7 @@
     const prompt = n && !paused() ? "F 調查　" + displayName(n) : "";
     el.prompt.textContent = prompt;
     el.prompt.style.visibility = prompt ? "visible" : "hidden";
-    el.watchBtn.textContent = "懷錶";
+    if (el.watchBtn && !el.watchBtn.querySelector("span")) el.watchBtn.textContent = "懷錶";
     el.watchBtn.classList.toggle("live", !!spot);
     el.watchBtn.classList.toggle("onpast", !!state.past);
     syncRenderButton();
@@ -2106,11 +2111,14 @@
 
   function worldFromEvent(ev) {
     const rect = canvas.getBoundingClientRect();
-    const x = ev.clientX - rect.left - rect.width / 2;
-    const y = ev.clientY - rect.top - rect.height / 2;
+    const cam = camera();
+    const x = (ev.clientX - rect.left) / cam.scale;
+    const y = (ev.clientY - rect.top) / cam.scale;
     const c = Math.cos(-state.cam);
     const s = Math.sin(-state.cam);
-    return { x: x * c - y * s + state.px, y: x * s + y * c + state.py };
+    const dx = x - cam.w / 2;
+    const dy = y - cam.h / 2;
+    return { x: dx * c - dy * s + cam.x + cam.w / 2, y: dx * s + dy * c + cam.y + cam.h / 2 };
   }
 
   function selfCheck() {
@@ -2155,7 +2163,10 @@
     });
     document.getElementById("end-map").addEventListener("click", () => showScreen("map"));
     document.getElementById("end-title").addEventListener("click", () => showScreen("title"));
-    document.getElementById("btn-book").addEventListener("click", toggleBook);
+    document.getElementById("btn-book").addEventListener("click", () => {
+      if (state.book) closeBook();
+      else openBook("bag");
+    });
     if (el.renderBtn) {
       el.renderBtn.addEventListener("click", (ev) => {
         const pick = ev.target && ev.target.dataset && ev.target.dataset.mode;
@@ -2352,6 +2363,7 @@
     window.addEventListener("keyup", (ev) => down.delete(ev.code));
     window.addEventListener("blur", () => down.clear());
     window.addEventListener("resize", resize);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
   }
 
   function mapLabelHits() {
@@ -2791,7 +2803,7 @@
   const problems = selfCheck();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
-    setRenderMode, toggleRenderMode, blocked,
+    setRenderMode, toggleRenderMode, blocked, camera,
     redraw() { resize(); draw(); syncHud(); },
     walk(dx, dy) { movePlayer(dx, dy); },
     teleport(x, y) { state.px = x; state.py = y; state.dest = null; },
