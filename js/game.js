@@ -88,7 +88,7 @@
     fade: 0,
     trans: null,
     book: false,
-    tab: "map",
+    tab: "bag",
     split: 0,
     split0: 0,
     bagId: null,
@@ -263,11 +263,25 @@
     } catch (err) { /* ignore broken save */ }
   }
 
-  function toast(msg) {
-    el.toast.textContent = msg;
-    el.toast.classList.add("show");
+  function toast(msg, notice) {
+    const box = el.toast;
+    const kicker = box.querySelector(".toast-kicker");
+    const title = box.querySelector(".toast-title");
+    const sub = box.querySelector(".toast-sub");
+    if (notice) {
+      box.classList.remove("plain");
+      if (kicker) kicker.textContent = notice.kicker || "";
+      if (title) title.textContent = notice.title || msg;
+      if (sub) sub.textContent = notice.sub || "";
+    } else {
+      box.classList.add("plain");
+      if (kicker) kicker.textContent = "";
+      if (title) title.textContent = msg;
+      if (sub) sub.textContent = "";
+    }
+    box.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
+    toastTimer = setTimeout(() => box.classList.remove("show"), notice ? 4600 : 2800);
   }
   function flash(msg) {
     el.flash.textContent = msg;
@@ -528,8 +542,20 @@
       opt.code = c.code;
       text = "";
     }
-    if (first && !c.keyword) toast("段落" + String(c.para).padStart(2, "0") + "已收錄");
-    if (first && c.keyword) toast("關鍵字「" + c.keyword + "」已收入紀錄簿");
+    if (first && !c.keyword) {
+      toast("段落" + String(c.para).padStart(2, "0") + "已收錄", {
+        kicker: "獲得線索",
+        title: c.name,
+        sub: "段落" + String(c.para).padStart(2, "0") + "已收錄",
+      });
+    }
+    if (first && c.keyword) {
+      toast("關鍵字「" + c.keyword + "」已收入紀錄簿", {
+        kicker: "獲得線索",
+        title: c.name,
+        sub: "關鍵字「" + c.keyword + "」已收入紀錄簿",
+      });
+    }
     const buttons = [{ label: "關閉", primary: true, act: closeDialog }];
     if (first) buttons.push({ label: "翻開紀錄簿", act: function () { closeDialog(); openBook(c.keyword ? "people" : "bag"); } });
     openDialog("", text, buttons, opt);
@@ -607,7 +633,7 @@
   }
   function toggleBook() {
     if (state.book) closeBook();
-    else openBook();
+    else openBook("bag");
   }
   function clueSrc(id) {
     const n = String(Number(String(id).replace(/\D/g, ""))).padStart(2, "0");
@@ -1044,7 +1070,11 @@
     }
     state.slots.add(slotKey(person, field));
     state.picked = null;
-    toast("段落" + String(c.para).padStart(2, "0") + "已收錄");
+    toast("段落" + String(c.para).padStart(2, "0") + "已收錄", {
+      kicker: "解鎖劇情",
+      title: "段落" + String(c.para).padStart(2, "0"),
+      sub: "已收錄",
+    });
     save();
     withScroll(renderBook);
   }
@@ -1059,7 +1089,13 @@
     const wasReady = relReady(rel);
     gaps[gap] = name;
     state.picked = null;
-    if (!wasReady && relReady(rel)) toast("段落" + String(rel.para).padStart(2, "0") + "已收錄");
+    if (!wasReady && relReady(rel)) {
+      toast("段落" + String(rel.para).padStart(2, "0") + "已收錄", {
+        kicker: "解鎖劇情",
+        title: "段落" + String(rel.para).padStart(2, "0"),
+        sub: "已收錄",
+      });
+    }
     save();
     withScroll(renderBook);
   }
@@ -1216,12 +1252,15 @@
   }
   function camera() {
     const view = viewSize();
-    const L = loc();
-    let x = state.px - view.w / 2;
-    let y = state.py - view.h / 2;
-    x = Math.max(0, Math.min(x, Math.max(0, L.w - view.w)));
-    y = Math.max(0, Math.min(y, Math.max(0, L.h - view.h)));
-    return { x, y, w: view.w, h: view.h };
+    const L = loc() || { w: view.w, h: view.h };
+    const scale = Math.max(1, view.w / Math.max(1, L.w), view.h / Math.max(1, L.h));
+    const viewW = view.w / scale;
+    const viewH = view.h / scale;
+    let x = state.px - viewW / 2;
+    let y = state.py - viewH / 2;
+    x = Math.max(0, Math.min(x, Math.max(0, L.w - viewW)));
+    y = Math.max(0, Math.min(y, Math.max(0, L.h - viewH)));
+    return { x, y, w: viewW, h: viewH, scale, viewW: view.w, viewH: view.h };
   }
 
   function baseColor() { return "#cbbfa6"; }
@@ -1238,12 +1277,13 @@
   function paintWorld(mode) {
     const view = viewSize();
     const L = loc();
+    const cam = camera();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, view.w, view.h);
     ctx.fillStyle = state.renderMode !== "graybox" && L.edge ? L.edge : "#c5b79a";
     ctx.fillRect(0, 0, view.w, view.h);
-    ctx.translate(view.w / 2, view.h / 2);
-    ctx.translate(-state.px, -state.py);
+    ctx.scale(cam.scale, cam.scale);
+    ctx.translate(-cam.x, -cam.y);
     ctx.fillStyle = baseColor();
     ctx.fillRect(0, 0, L.w, L.h);
     if (state.renderMode === "graybox") {
@@ -1269,6 +1309,7 @@
     for (const e of ents) drawEntity(e, e === near && canTouch(e));
     if (mode === "present") drawPlayer();
     for (const e of ents) drawLabel(e, e === near && canTouch(e));
+    for (const e of ents) if (e.clueId) drawClueMark(e, e._mw || 48, e._mh || 48);
     if (mode === "present" && !state.past) {
       for (const w of L.watches || []) drawWatchIcon(w, false);
     }
@@ -1354,22 +1395,23 @@
         ctx = prev;
       }
       const w = activeWatch();
-      const sx = view.w / 2 + (w.x - state.px);
-      const sy = view.h / 2 + (w.y - state.py);
+      const cam = camera();
+      const sx = (w.x - cam.x) * cam.scale;
+      const sy = (w.y - cam.y) * cam.scale;
       const a0 = state.split - SWEEP / 2;
       const a1 = state.split + SWEEP / 2;
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.arc(sx, sy, w.r, a0, a1);
+      ctx.arc(sx, sy, w.r * cam.scale, a0, a1);
       ctx.closePath();
       ctx.clip();
       ctx.drawImage(pastBuf, 0, 0, pastBuf.width, pastBuf.height, 0, 0, view.w, view.h);
       ctx.restore();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.translate(view.w / 2, view.h / 2);
-      ctx.translate(-state.px, -state.py);
+      ctx.scale(cam.scale, cam.scale);
+      ctx.translate(-cam.x, -cam.y);
       drawRange(w, true);
       drawWatchIcon(w, true);
       ctx.beginPath();
@@ -1642,13 +1684,55 @@
       ctx.strokeStyle = "#8f2f2c";
       ctx.strokeRect(e.x - 14, e.y - 10, 28, 18);
     } else drawClueShape(e, hot);
-    if (hot) {
+    if (hot && !e.clueId) {
       ctx.strokeStyle = "rgba(143,47,44,0.85)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, e.clueId ? 30 : 20, 0, Math.PI * 2);
+      ctx.arc(e.x, e.y, 20, 0, Math.PI * 2);
       ctx.stroke();
     }
+  }
+  function drawStarlight(x, y, scale) {
+    const pulse = 0.72 + 0.28 * Math.sin(time * 5.2 + x * 0.03);
+    const s = (10 + pulse * 4) * (scale || 1);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = 0.55 + 0.45 * pulse;
+    ctx.fillStyle = "rgba(255, 214, 120, 0.28)";
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffedc5";
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.lineTo(s * 0.22, -s * 0.22);
+    ctx.lineTo(s, 0);
+    ctx.lineTo(s * 0.22, s * 0.22);
+    ctx.lineTo(0, s);
+    ctx.lineTo(-s * 0.22, s * 0.22);
+    ctx.lineTo(-s, 0);
+    ctx.lineTo(-s * 0.22, -s * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ecc27d";
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.2, s * 0.18), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawClueMark(e, w, h) {
+    const found = e.clueId && state.clues.has(e.clueId);
+    if (found) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.95)";
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = "rgba(255,255,255,0.85)";
+      ctx.shadowBlur = 8;
+      ctx.strokeRect(e.x - w / 2 - 3, e.y - h / 2 - 3, w + 6, h + 6);
+      ctx.restore();
+      return;
+    }
+    drawStarlight(e.x - w / 2 - 8, e.y + h / 2 + 6, 1);
   }
   function drawGrayClue(e) {
     const found = e.clueId && state.clues.has(e.clueId);
@@ -1699,13 +1783,8 @@
       ctx.ellipse(e.x, e.y, 14, 10, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    if (found) {
-      ctx.beginPath();
-      ctx.arc(e.x, e.y, 18, 0, Math.PI * 2);
-      ctx.strokeStyle = "#2f9e4f";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
+    e._mw = 28;
+    e._mh = 32;
   }
   function drawClueShape(e) {
     if (state.renderMode === "graybox") { drawGrayClue(e); return; }
@@ -1727,13 +1806,8 @@
       ctx.fillStyle = "#f7f3e8";
       ctx.fillRect(e.x - 10, e.y - 12, 20, 24);
     }
-    if (found) {
-      ctx.beginPath();
-      ctx.arc(e.x, e.y, 30, 0, Math.PI * 2);
-      ctx.strokeStyle = "#2f9e4f";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
+    e._mw = w;
+    e._mh = h;
   }
   function drawActor(e) {
     const img = spriteFor(e);
@@ -2098,7 +2172,7 @@
     const prompt = n && !paused() ? "F 調查　" + displayName(n) : "";
     el.prompt.textContent = prompt;
     el.prompt.style.visibility = prompt ? "visible" : "hidden";
-    el.watchBtn.textContent = "懷錶";
+    if (el.watchBtn && !el.watchBtn.querySelector("span")) el.watchBtn.textContent = "懷錶";
     el.watchBtn.classList.toggle("live", !!spot);
     el.watchBtn.classList.toggle("onpast", !!state.past);
     syncRenderButton();
@@ -2106,11 +2180,14 @@
 
   function worldFromEvent(ev) {
     const rect = canvas.getBoundingClientRect();
-    const x = ev.clientX - rect.left - rect.width / 2;
-    const y = ev.clientY - rect.top - rect.height / 2;
+    const cam = camera();
+    const x = (ev.clientX - rect.left) / cam.scale;
+    const y = (ev.clientY - rect.top) / cam.scale;
     const c = Math.cos(-state.cam);
     const s = Math.sin(-state.cam);
-    return { x: x * c - y * s + state.px, y: x * s + y * c + state.py };
+    const dx = x - cam.w / 2;
+    const dy = y - cam.h / 2;
+    return { x: dx * c - dy * s + cam.x + cam.w / 2, y: dx * s + dy * c + cam.y + cam.h / 2 };
   }
 
   function selfCheck() {
@@ -2155,7 +2232,10 @@
     });
     document.getElementById("end-map").addEventListener("click", () => showScreen("map"));
     document.getElementById("end-title").addEventListener("click", () => showScreen("title"));
-    document.getElementById("btn-book").addEventListener("click", toggleBook);
+    document.getElementById("btn-book").addEventListener("click", () => {
+      if (state.book) closeBook();
+      else openBook("bag");
+    });
     if (el.renderBtn) {
       el.renderBtn.addEventListener("click", (ev) => {
         const pick = ev.target && ev.target.dataset && ev.target.dataset.mode;
@@ -2352,6 +2432,7 @@
     window.addEventListener("keyup", (ev) => down.delete(ev.code));
     window.addEventListener("blur", () => down.clear());
     window.addEventListener("resize", resize);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
   }
 
   function mapLabelHits() {
@@ -2480,7 +2561,7 @@
     ok(state.py > y0 + 5, "toast does not block movement");
     state.clues.add("T6");
     tryName("陳清源", "哥哥", 0, null);
-    ok(document.getElementById("toast").textContent === "推理錯誤", "wrong name toast");
+    ok(document.getElementById("toast").textContent.indexOf("推理錯誤") >= 0, "wrong name toast");
     tryName("李文惠", "哥哥", 0, null);
     state.storyWho = "李文惠";
     openBook("soup");
@@ -2501,7 +2582,7 @@
     state.px = 400;
     state.py = 180;
     interact(ENTITIES.find((e) => e.id === "T1"));
-    ok(document.getElementById("toast").textContent === "關鍵字「教師」已收入紀錄簿", "keyword toast " + document.getElementById("toast").textContent);
+    ok(document.getElementById("toast").textContent.indexOf("關鍵字「教師」已收入紀錄簿") >= 0, "keyword toast " + document.getElementById("toast").textContent);
     closeDialog();
     enterLoc("shimu", { x: 300, y: 450 });
     interact(ENTITIES.find((e) => e.id === "shimu"));
@@ -2791,7 +2872,7 @@
   const problems = selfCheck();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
-    setRenderMode, toggleRenderMode, blocked,
+    setRenderMode, toggleRenderMode, blocked, camera,
     redraw() { resize(); draw(); syncHud(); },
     walk(dx, dy) { movePlayer(dx, dy); },
     teleport(x, y) { state.px = x; state.py = y; state.dest = null; },

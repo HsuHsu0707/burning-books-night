@@ -10,10 +10,11 @@
 }
 .ppt-stage { display: none; }
 body.v2 .ppt-stage {
-  display: block; position: fixed; inset: 0; z-index: 8; pointer-events: none;
+  display: block; position: fixed; inset: 0; z-index: 40; pointer-events: none;
 }
 body.v2 .ppt-chrome {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: fill; object-position: center;
 }
 body.v2 .ppt-chrome-clocks { display: none; }
 body.v2[data-screen="letter"] .ppt-chrome-clocks,
@@ -22,14 +23,36 @@ body.v2[data-screen="map"] .ppt-chrome-clocks,
 body.v2[data-screen="ending"] .ppt-chrome-clocks,
 body.v2[data-screen="over"] .ppt-chrome-clocks,
 body.v2.book-open .ppt-chrome-clocks { display: block; }
-body.v2[data-screen="letter"] .ppt-chrome-frame,
-body.v2[data-screen="help"] .ppt-chrome-frame,
-body.v2[data-screen="map"] .ppt-chrome-frame,
-body.v2[data-screen="ending"] .ppt-chrome-frame,
-body.v2[data-screen="over"] .ppt-chrome-frame,
-body.v2.book-open .ppt-chrome-frame { display: none; }
-body.v2 .ppt-chrome-frame { opacity: 0.96; }
+body.v2[data-screen="play"] .ppt-chrome-clocks { display: none; }
+body.v2 .ppt-chrome-frame { display: block; opacity: 1; z-index: 3; }
 body.v2.book-open .ppt-chrome-clocks { z-index: 1; }
+body.v2 .ppt-stage { z-index: 40; }
+body.v2 .scene-sparks {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: url("../assets/ui/ornaments/frame-sparks.svg") center/100% 100% no-repeat;
+  opacity: 0.9;
+}
+body.v2 #screen-cover .scene-sparks,
+body.v2 #screen-letter .scene-sparks,
+body.v2 #screen-help .scene-sparks,
+body.v2 #screen-map .scene-sparks,
+body.v2 #book .scene-sparks { display: block; }
+body.v2 #screen-cover .cover-video,
+body.v2 #screen-cover .cover-shade { z-index: 0; }
+body.v2 #screen-cover .cover-lockup,
+body.v2 #screen-cover .cover-actions { z-index: 2; }
+body.v2 #screen-letter .folder,
+body.v2 #screen-help .folder,
+body.v2 #screen-map .map-wrap { position: relative; z-index: 2; }
+body.v2 #book.ledger { overflow: hidden; }
+body.v2 #book.ledger .scene-sparks { z-index: 0; }
+body.v2 #book.ledger .bookhead,
+body.v2 #book.ledger #book-body,
+body.v2 #book.ledger #btn-submit { position: relative; z-index: 2; }
 
 body.v2 {
   font-family: "Noto Serif TC", "Noto Serif CJK TC", "Songti TC", serif;
@@ -39,11 +62,12 @@ body.v2 {
 body.v2 .screen { z-index: 6; }
 body.v2 #hud { z-index: 10; }
 body.v2 #book { z-index: 14; }
-body.v2.book-open .ppt-stage { z-index: 8; }
-body.v2 #dialog { z-index: 14; }
-body.v2 #coach { z-index: 15; }
-body.v2 #submit-view { z-index: 16; }
-body.v2 #toast, body.v2 #flash { z-index: 18; }
+body.v2.book-open .ppt-stage { z-index: 40; }
+body.v2 #dialog { z-index: 22; }
+body.v2 #coach { z-index: 23; }
+body.v2 #submit-view { z-index: 24; }
+body.v2 #toast, body.v2 #flash { z-index: 26; }
+body.v2 .ppt-chrome-frame { z-index: 3; }
 
 /* Buttons: ruby primary, obsidian secondary, gold active */
 body.v2 .ppt-btn, body.v2 .stamp, body.v2 .ghost, body.v2 #book.ledger nav button,
@@ -308,14 +332,23 @@ body.v2 .hintbar {
 }
 body.v2 .prompt { bottom: 64px; }
 body.v2 #btn-watch {
-  right: 24px; bottom: 64px; width: 92px; height: 92px;
-  background: url("../assets/ui/watch.png") center/cover no-repeat, radial-gradient(circle at 40% 35%, #fff2c6, #e0b25e 60%, #8a5a22);
-  box-shadow: 0 0 0 3px #c99a4e, 0 0 0 6px #5a2d16, 0 8px 18px rgba(0,0,0,0.5);
+  right: 18px; bottom: 58px; width: 132px; height: 124px;
+  padding: 0; border: 0; border-radius: 0;
+  background: url("../assets/ui/watch-hud.svg") center/contain no-repeat;
+  box-shadow: none; color: #381d16;
+  font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 22px; letter-spacing: 0.08em;
+  position: fixed;
 }
+body.v2 #btn-watch span {
+  position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+body.v2 #btn-watch.live { box-shadow: none; filter: drop-shadow(0 0 14px rgba(255, 214, 120, 0.75)); }
+body.v2 #btn-watch.onpast { filter: grayscale(0.35) brightness(1.05); }
 
 /* Record book */
 body.v2 #book.ledger {
-  inset: 28px 32px 28px;
+  inset: 18px 20px 18px;
   background: #1c0b08 url("../assets/ui/leather.jpg") center/cover;
   border: 0;
   box-shadow: 0 0 0 2px #c48127, 0 0 0 5px #3a140e, 0 0 0 7px #ecc27d;
@@ -351,6 +384,100 @@ body.v2 #dialog, body.v2 #coach .card, body.v2 #submit-view article, body.v2 .fo
   color: #381d16;
   box-shadow: 0 0 0 2px #c48127, 0 0 0 5px #5a2d16, 0 16px 36px rgba(0,0,0,0.5);
 }
+
+/* PPT 繳交 button: exact vector art, hover swaps to 停留 */
+body.v2 #btn-submit,
+body.v2 #book.ledger #btn-submit {
+  width: 168px; height: 78px; min-height: 78px;
+  padding: 0; border: 0; border-radius: 0;
+  clip-path: none;
+  background: url("../assets/ui/components/05_繳交_一般.svg") center/contain no-repeat;
+  box-shadow: none; color: transparent;
+  font-size: 0; letter-spacing: 0;
+}
+body.v2 #btn-submit span,
+body.v2 #book.ledger #btn-submit span {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: #ffefb4; font-size: 22px; font-weight: 700; letter-spacing: 0.28em;
+  font-family: "Noto Serif TC", serif; pointer-events: none;
+}
+body.v2 #btn-submit::before, body.v2 #btn-submit::after,
+body.v2 #book.ledger #btn-submit::before, body.v2 #book.ledger #btn-submit::after { display: none; }
+body.v2 #btn-submit:hover,
+body.v2 #book.ledger #btn-submit:hover {
+  filter: none;
+  background-image: url("../assets/ui/components/15_繳交_停留.svg");
+  box-shadow: none; color: transparent;
+}
+
+/* Locked story lines: readable sepia on parchment */
+body.v2 .v2sheet .prow p { color: #2b1810; }
+body.v2 .v2sheet .prow.locked,
+body.v2 .v2sheet .prow.locked p,
+body.v2 .prow.locked,
+body.v2 .prow.locked p {
+  color: #3f2a1f;
+  opacity: 0.92;
+}
+body.v2 .v2sheet .prow.locked .pno { color: #6a241c; }
+body.v2 .lockbadge { color: #5a3b2c; }
+
+body.v2 #toast {
+  top: 86px;
+  left: 50%;
+  transform: translate(-50%, -10px) scale(0.96);
+  min-width: min(420px, calc(100vw - 48px));
+  max-width: min(560px, calc(100vw - 40px));
+  padding: 18px 28px 16px;
+  text-align: center;
+  background:
+    linear-gradient(180deg, rgba(92, 28, 20, 0.96), rgba(36, 10, 10, 0.97));
+  color: #ffedc5;
+  border: 0;
+  box-shadow:
+    0 0 0 2px #c48127,
+    0 0 0 5px #3a140e,
+    0 0 0 7px #ecc27d,
+    0 16px 36px rgba(0, 0, 0, 0.45);
+  font-family: "Noto Serif TC", serif;
+}
+body.v2 #toast.show { transform: translate(-50%, 0) scale(1); }
+body.v2 #toast .toast-star {
+  display: block;
+  width: 16px; height: 16px; margin: 0 auto 6px;
+  background:
+    linear-gradient(#fffbe3, #fffbe3) center/2px 100% no-repeat,
+    linear-gradient(#fffbe3, #fffbe3) center/100% 2px no-repeat;
+  filter: drop-shadow(0 0 6px #ffce71);
+}
+body.v2 #toast .toast-kicker {
+  display: block;
+  color: #ecc27d;
+  font-size: 15px;
+  letter-spacing: 0.28em;
+  font-weight: 700;
+}
+body.v2 #toast .toast-title {
+  display: block;
+  margin-top: 4px;
+  color: #fff6d2;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+body.v2 #toast .toast-sub {
+  display: block;
+  margin-top: 6px;
+  color: #f0d9a8;
+  font-family: "Noto Sans TC", sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+body.v2 #toast.plain .toast-kicker,
+body.v2 #toast.plain .toast-sub,
+body.v2 #toast.plain .toast-star { display: none; }
+body.v2 #toast.plain .toast-title { font-size: 22px; margin-top: 0; }
 
 @media (max-width: 980px) {
   body.v2 .map-layout { grid-template-columns: 1fr; }
