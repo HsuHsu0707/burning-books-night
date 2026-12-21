@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>燒書之夜</title>
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/v2.css">
@@ -22,6 +22,8 @@
   <canvas id="sparkle-trail" aria-hidden="true"></canvas>
 
   <canvas id="view" width="1280" height="720" aria-label="遊戲畫面"></canvas>
+
+  <section class="screen" data-screen="opening" id="screen-opening" aria-hidden="true"></section>
 
   <section class="screen on" data-screen="title" id="screen-cover">
     <video class="cover-video" autoplay muted loop playsinline poster="assets/ui/cover_poster.jpg">
@@ -49,7 +51,7 @@
       <div id="letter-body"></div>
       <img class="waxseal" src="assets/ui/ornaments/wax-seal.svg" alt="" aria-hidden="true">
       <div class="row">
-        <button type="button" class="stamp ppt-btn primary" id="btn-to-help">操作說明</button>
+        <button type="button" class="stamp ppt-btn primary" id="btn-to-help">閱讀完畢</button>
         <button type="button" class="ghost ppt-btn secondary hidden" id="btn-resume">回到現場</button>
         <button type="button" class="ghost ppt-btn secondary" id="btn-back-title">回到封面</button>
       </div>
@@ -74,7 +76,7 @@
         </div>
       </div>
       <div class="row">
-        <button type="button" class="stamp ppt-btn primary" id="btn-map">前往斗南</button>
+        <button type="button" class="stamp ppt-btn primary" id="btn-map">全都熟悉了</button>
         <button type="button" class="ghost ppt-btn secondary hidden" id="btn-help-resume">回到現場</button>
         <button type="button" class="ghost ppt-btn secondary" id="btn-help-letter">回到委託信</button>
       </div>
@@ -234,6 +236,7 @@
       <span><kbd>G</kbd> 白膜／圖片</span>
     </div>
     <div class="prompt" id="prompt"></div>
+    <button type="button" class="ppt-btn secondary" id="btn-fullscreen" aria-pressed="false">全螢幕</button>
     <button type="button" id="btn-watch" aria-label="懷錶"><span>懷錶</span></button>
   </div>
 
@@ -281,9 +284,13 @@
   </section>
 
   <div id="dialog" class="hidden" role="dialog">
-    <div class="who" id="dlg-who"></div>
-    <p id="dlg-text"></p>
-    <div id="dlg-buttons"></div>
+    <img class="dlg-portrait" id="dlg-portrait" src="assets/ui/dialog/detective_portrait.png" alt="偵探" hidden>
+    <div class="dlg-panel">
+      <div class="who" id="dlg-who"></div>
+      <p id="dlg-text"></p>
+      <div id="dlg-buttons"></div>
+      <button type="button" class="dlg-arrow" id="dlg-arrow" aria-label="繼續"></button>
+    </div>
   </div>
 
   <div id="coach" class="hidden">
@@ -295,16 +302,47 @@
   </div>
 
   <div id="toast" role="status">
-    <span class="toast-star" aria-hidden="true"></span>
     <span class="toast-kicker"></span>
     <strong class="toast-title"></strong>
     <span class="toast-sub"></span>
   </div>
   <div id="flash"></div>
 
+  <div id="tutor" class="hidden" aria-live="polite">
+    <div id="tutor-mask"></div>
+    <div id="tutor-spot" class="hidden"></div>
+    <div id="tutor-arrow" class="hidden" aria-hidden="true"></div>
+    <button type="button" id="tutor-skip">跳過教學</button>
+    <div id="tutor-dialog" class="hidden">
+      <img id="tutor-face" class="dlg-portrait" src="assets/ui/dialog/detective_portrait.png" alt="偵探">
+      <div class="dlg-panel tutor-copy">
+        <p id="tutor-who" class="who">偵探</p>
+        <p id="tutor-text"></p>
+        <span class="dlg-arrow" aria-hidden="true"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="envelope-stage" class="hidden">
+    <div class="envelope-card" id="envelope-card">
+      <div class="envelope-flap"></div>
+      <img class="envelope-wax" src="assets/ui/ornaments/wax-seal.svg" alt="">
+      <p class="envelope-tip">滑動或點擊拆開火漆印信封</p>
+    </div>
+  </div>
+
+  <div id="end-cinema" class="hidden" role="dialog" aria-label="結局字幕">
+    <p id="end-cinema-text"></p>
+    <div class="row" id="end-cinema-actions">
+      <button type="button" class="stamp ppt-btn primary" id="end-cinema-title">回到封面</button>
+      <button type="button" class="ghost ppt-btn secondary" id="end-cinema-replay">重新開始</button>
+    </div>
+  </div>
+
   <script src="js/content.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/sparkle.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/tutorial.js"></script>
 </body>
 </html>

@@ -112,13 +112,13 @@ body.v2 #book.ledger nav button { background: linear-gradient(180deg, #4a2a1d, #
 body.v2 #book.ledger nav button.active { background: var(--v2-goldgrad); color: var(--v2-ink); border-color: #fff3cf; }
 body.v2 #book.ledger #book-close { background: linear-gradient(180deg, #4a2a1d, #2c1710); }
 body.v2 #btn-submit { background: linear-gradient(180deg, #a9372a, #88271e 55%, #5e170f); color: var(--v2-cream); border: 1px solid #e2b764; font-weight: 700; }
-body.v2 #dialog, body.v2 #coach .card, body.v2 #submit-view > * { background: url("../assets/ui/paper.jpg") center/cover; color: var(--v2-ink); box-shadow: var(--v2-frame); }
-body.v2 #dialog .who { color: var(--v2-red); font-weight: 700; }
+body.v2 #coach .card, body.v2 #submit-view > * { background: url("../assets/ui/paper.jpg") center/cover; color: var(--v2-ink); box-shadow: var(--v2-frame); }
 
 /* ===== PDF 核對修補（燒書之夜_UI介面設計規劃） ===== */
 /* 按鈕：PDF 第 11 頁，四角金色菱形飾角 */
 body.v2 .stamp, body.v2 .ghost, body.v2 #book.ledger nav button, body.v2 #book.ledger #book-close,
 body.v2 #btn-submit, body.v2 .sidebtns button { position: relative; }
+body.v2 #book.ledger #btn-submit { position: absolute; right: 22px; bottom: 18px; left: auto; }
 body.v2 .stamp::before, body.v2 .stamp::after, body.v2 .ghost::before, body.v2 .ghost::after,
 body.v2 #book.ledger nav button::before, body.v2 #book.ledger nav button::after,
 body.v2 #btn-submit::before, body.v2 #btn-submit::after,
