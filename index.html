@@ -49,7 +49,7 @@
       <div id="letter-body"></div>
       <img class="waxseal" src="assets/ui/ornaments/wax-seal.svg" alt="" aria-hidden="true">
       <div class="row">
-        <button type="button" class="stamp ppt-btn primary" id="btn-to-help">操作說明</button>
+        <button type="button" class="stamp ppt-btn primary" id="btn-to-help">閱讀完畢</button>
         <button type="button" class="ghost ppt-btn secondary hidden" id="btn-resume">回到現場</button>
         <button type="button" class="ghost ppt-btn secondary" id="btn-back-title">回到封面</button>
       </div>
@@ -74,7 +74,7 @@
         </div>
       </div>
       <div class="row">
-        <button type="button" class="stamp ppt-btn primary" id="btn-map">前往斗南</button>
+        <button type="button" class="stamp ppt-btn primary" id="btn-map">全都熟悉了</button>
         <button type="button" class="ghost ppt-btn secondary hidden" id="btn-help-resume">回到現場</button>
         <button type="button" class="ghost ppt-btn secondary" id="btn-help-letter">回到委託信</button>
       </div>
@@ -295,16 +295,47 @@
   </div>
 
   <div id="toast" role="status">
-    <span class="toast-star" aria-hidden="true"></span>
     <span class="toast-kicker"></span>
     <strong class="toast-title"></strong>
     <span class="toast-sub"></span>
   </div>
   <div id="flash"></div>
 
+  <div id="tutor" class="hidden" aria-live="polite">
+    <div id="tutor-mask"></div>
+    <div id="tutor-spot" class="hidden"></div>
+    <div id="tutor-arrow" class="hidden" aria-hidden="true"></div>
+    <button type="button" id="tutor-skip">跳過教學</button>
+    <div id="tutor-dialog" class="hidden">
+      <img id="tutor-face" src="assets/sprites/player_s0.png" alt="偵探">
+      <div class="tutor-copy">
+        <p id="tutor-who">偵探</p>
+        <p id="tutor-text"></p>
+        <p class="tutor-hint">點擊繼續</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="envelope-stage" class="hidden">
+    <div class="envelope-card" id="envelope-card">
+      <div class="envelope-flap"></div>
+      <img class="envelope-wax" src="assets/ui/ornaments/wax-seal.svg" alt="">
+      <p class="envelope-tip">滑動或點擊拆開火漆印信封</p>
+    </div>
+  </div>
+
+  <div id="end-cinema" class="hidden" role="dialog" aria-label="結局字幕">
+    <p id="end-cinema-text"></p>
+    <div class="row" id="end-cinema-actions">
+      <button type="button" class="stamp ppt-btn primary" id="end-cinema-title">回到封面</button>
+      <button type="button" class="ghost ppt-btn secondary" id="end-cinema-replay">重新開始</button>
+    </div>
+  </div>
+
   <script src="js/content.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/sparkle.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/tutorial.js"></script>
 </body>
 </html>

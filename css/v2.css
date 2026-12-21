@@ -119,6 +119,7 @@ body.v2 #dialog .who { color: var(--v2-red); font-weight: 700; }
 /* 按鈕：PDF 第 11 頁，四角金色菱形飾角 */
 body.v2 .stamp, body.v2 .ghost, body.v2 #book.ledger nav button, body.v2 #book.ledger #book-close,
 body.v2 #btn-submit, body.v2 .sidebtns button { position: relative; }
+body.v2 #book.ledger #btn-submit { position: absolute; right: 22px; bottom: 18px; left: auto; }
 body.v2 .stamp::before, body.v2 .stamp::after, body.v2 .ghost::before, body.v2 .ghost::after,
 body.v2 #book.ledger nav button::before, body.v2 #book.ledger nav button::after,
 body.v2 #btn-submit::before, body.v2 #btn-submit::after,

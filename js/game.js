@@ -192,6 +192,7 @@
     return (loc().watches || []).find((w) => w.id === state.past) || null;
   }
   function paused() {
+    if (window.BBNTutorial && window.BBNTutorial.blocksPlay && window.BBNTutorial.blocksPlay()) return true;
     return state.screen !== "play" || state.book || state.dialog || state.coach || !!state.trans;
   }
   function clueById(id) { return CLUES.find((c) => c.id === id); }
@@ -260,10 +261,14 @@
       state.coachSeen = !!data.coachSeen;
       state.taughtRim = !!data.taughtRim;
       state.endingSeen = !!data.endingSeen;
+      finalParaTold = paraOpen(PARAS[PARAS.length - 1]);
     } catch (err) { /* ignore broken save */ }
   }
 
-  function toast(msg, notice) {
+  const toastQueue = [];
+  let toastBusy = false;
+  let finalParaTold = false;
+  function paintToast(msg, notice) {
     const box = el.toast;
     const kicker = box.querySelector(".toast-kicker");
     const title = box.querySelector(".toast-title");
@@ -280,8 +285,42 @@
       if (sub) sub.textContent = "";
     }
     box.classList.add("show");
+  }
+  function pumpToast() {
+    if (toastBusy || !toastQueue.length) return;
+    toastBusy = true;
+    const item = toastQueue.shift();
+    paintToast(item.msg, item.notice);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => box.classList.remove("show"), notice ? 4600 : 2800);
+    toastTimer = setTimeout(() => {
+      el.toast.classList.remove("show");
+      toastBusy = false;
+      setTimeout(pumpToast, 160);
+    }, item.notice ? 3200 : 2200);
+  }
+  function toast(msg, notice) {
+    paintToast(msg, notice);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.toast.classList.remove("show");
+      toastBusy = false;
+      pumpToast();
+    }, notice ? 2800 : 2200);
+    toastBusy = true;
+  }
+  function toastPara(no) {
+    const n = String(no).padStart(2, "0");
+    toastQueue.push({
+      msg: "段落" + n + "已收錄",
+      notice: { kicker: "解鎖劇情", title: "段落" + n, sub: "段落" + n + "已收錄" },
+    });
+    if (!toastBusy) pumpToast();
+  }
+  function noteFinalPara(wasOpen) {
+    if (wasOpen || finalParaTold) return;
+    if (!paraOpen(PARAS[PARAS.length - 1])) return;
+    finalParaTold = true;
+    toastPara(28);
   }
   function flash(msg) {
     el.flash.textContent = msg;
@@ -316,16 +355,24 @@
       void canvas.offsetWidth;
       resize();
     }
+    if (window.BBNTutorial) window.BBNTutorial.onScreen(name);
   }
 
   function renderLetter() {
     const box = document.getElementById("letter-body");
     if (!box || box.dataset.ready) return;
     box.dataset.ready = "1";
+    const marks = [
+      "它們一定有關聯",
+      "你可以去調查看看",
+      "請您幫我查清楚：那一夜到底發生了什麼事。",
+    ];
     box.innerHTML = LETTER.map((line, i) => {
       if (i === 0) return `<p class="body">${esc(line)}</p>`;
       if (i === LETTER.length - 1) return `<p class="sign">${esc(line)}</p>`;
-      return `<p class="body">${esc(line)}</p>`;
+      let html = esc(line);
+      for (const mark of marks) html = html.split(esc(mark)).join(`<strong class="letter-key">${esc(mark)}</strong>`);
+      return `<p class="body">${html}</p>`;
     }).join("");
   }
   function renderTitle() {
@@ -402,6 +449,7 @@
     syncCoach();
     syncHud();
     save();
+    if (window.BBNTutorial) window.BBNTutorial.onEnter(id);
   }
 
   function syncCoach() {
@@ -528,9 +576,11 @@
     }
     const c = clueById(e.clueId);
     const first = c && !state.clues.has(c.id);
+    const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
     if (c) state.clues.add(c.id);
     if (c) showClue(c, first);
     else openDialog("", "", [{ label: "關閉", primary: true, act: closeDialog }], { tag: "【" + e.name + "】", color: "#404040" });
+    if (c && first) noteFinalPara(wasFinal);
     save();
   }
 
@@ -543,11 +593,7 @@
       text = "";
     }
     if (first && !c.keyword) {
-      toast("段落" + String(c.para).padStart(2, "0") + "已收錄", {
-        kicker: "獲得線索",
-        title: c.name,
-        sub: "段落" + String(c.para).padStart(2, "0") + "已收錄",
-      });
+      toastPara(c.para);
     }
     if (first && c.keyword) {
       toast("關鍵字「" + c.keyword + "」已收入紀錄簿", {
@@ -557,8 +603,9 @@
       });
     }
     const buttons = [{ label: "關閉", primary: true, act: closeDialog }];
-    if (first) buttons.push({ label: "翻開紀錄簿", act: function () { closeDialog(); openBook(c.keyword ? "people" : "bag"); } });
+    if (first) buttons.push({ label: "翻開紀錄簿", act: function () { closeDialog(); openBook("bag"); } });
     openDialog("", text, buttons, opt);
+    if (window.BBNTutorial) window.BBNTutorial.onClue(c, first);
   }
 
   function talkShimu() {
@@ -625,11 +672,13 @@
     el.book.classList.remove("hidden");
     document.body.classList.add("book-open");
     renderBook();
+    if (window.BBNTutorial) window.BBNTutorial.onBook(true, state.tab);
   }
   function closeBook() {
     state.book = false;
     el.book.classList.add("hidden");
     document.body.classList.remove("book-open");
+    if (window.BBNTutorial) window.BBNTutorial.onBook(false, state.tab);
   }
   function toggleBook() {
     if (state.book) closeBook();
@@ -956,17 +1005,18 @@
       });
       if (nFilled === 2) sentence += esc(rel.more);
       const half = nFilled === 1 ? `<span class="halfnote">亮一半</span>` : "";
-      return `<article class="prow${nFilled === 1 ? " half" : ""}"><div class="pno">${n}</div><div><p style="color:${personOf(rel.gaps[0]).color}">${sentence}</p>${half}</div></article>`;
+      const relColor = personOf(rel.gaps[0]).color;
+      return `<article class="prow${nFilled === 1 ? " half" : ""}" style="color:${relColor}"><div class="pno">${n}</div><div><p style="color:${relColor}">${sentence}</p>${half}</div></article>`;
     }
     if (p.kind === "final") {
       if (!open) return lockedRow(n, "");
-      return `<article class="prow"><div class="pno">${n}</div><div>${boldLead(p.text, "#2a2118")}</div></article>`;
+      return `<article class="prow" style="color:#2b1810"><div class="pno">${n}</div><div>${boldLead(p.text, "#2b1810")}</div></article>`;
     }
     const c = clueById(p.clue);
     const who = c && c.person;
-    const color = who ? personOf(who).color : "#5c4636";
+    const color = who ? personOf(who).color : "#2b1810";
     if (!open) return lockedRow(n, p.head);
-    return `<article class="prow"><div class="pno">${n}</div><div>${boldLead(p.text, color)}</div></article>`;
+    return `<article class="prow" style="color:${color}"><div class="pno">${n}</div><div>${boldLead(p.text, color)}</div></article>`;
   }
   function paraBelongs(p, who) {
     if (who === "全部") return true;
@@ -1028,8 +1078,13 @@
   }
   function askSubmit() {
     openDialog("", "已還原 " + percent() + "%，是否提交紀錄簿？", [
-      { label: "提交", primary: true, act: function () { closeDialog(); showSubmit(); } },
+      { label: "提交", primary: true, act: function () { closeDialog(); beginSubmit(); } },
       { label: "取消", act: closeDialog },
+    ]);
+  }
+  function beginSubmit() {
+    openDialog("偵探", "調查完畢，我已經了解了他們的關係和事件的真相了", [
+      { label: "繼續", primary: true, act: function () { closeDialog(); showSubmit(); } },
     ]);
   }
   function showSubmit() {
@@ -1038,6 +1093,60 @@
       return text ? `<p>${esc(text)}</p>` : `<p class="blankline"></p>`;
     }).join("");
     el.submit.classList.remove("hidden");
+  }
+  function playEndingCinema() {
+    const good = percent() >= 80;
+    const lines = good
+      ? [
+          "你將線索、真相、證據全部交給師母",
+          "這些過往被埋藏的歷史被你還原了，師母與相關家屬將故事與真相給予政府，並要求政府實施轉型正義，政府決定建立紀念館紀念那些因此而喪命的人、也決定將真相與故事告訴大眾",
+          "達成結局：紀念館成立，轉型正義成功",
+        ]
+      : [
+          "你將部分線索、真相、證據交給師母",
+          "由於缺少部分關鍵訊息與真相，師母要求政府實施轉型正義被拒絕，只能回到死者墓地將這些訊息放到墓前慰問死者",
+          "達成結局：證據不足\n原本該實施的轉型正義區域，被政府改成商業區賺錢，轉型正義沒有達成",
+        ];
+    const stage = document.getElementById("end-cinema");
+    const text = document.getElementById("end-cinema-text");
+    const actions = document.getElementById("end-cinema-actions");
+    let i = 0;
+    el.submit.classList.add("hidden");
+    closeBook();
+    stage.classList.remove("hidden");
+    actions.classList.add("hidden");
+    text.classList.remove("on");
+    const show = function () {
+      text.textContent = lines[i];
+      text.classList.remove("on");
+      void text.offsetWidth;
+      text.classList.add("on");
+    };
+    const advance = function () {
+      if (i < lines.length - 1) {
+        i += 1;
+        show();
+        return;
+      }
+      actions.classList.remove("hidden");
+    };
+    stage.onclick = function (ev) {
+      if (ev.target.closest("button")) return;
+      advance();
+    };
+    show();
+    clearTimeout(playEndingCinema.timer);
+    playEndingCinema.timer = setInterval(() => {
+      if (stage.classList.contains("hidden")) {
+        clearInterval(playEndingCinema.timer);
+        return;
+      }
+      if (i < lines.length - 1) advance();
+      else {
+        actions.classList.remove("hidden");
+        clearInterval(playEndingCinema.timer);
+      }
+    }, 4200);
   }
   function renderBook() {
     bookChrome();
@@ -1068,15 +1177,14 @@
       toast("推理錯誤");
       return;
     }
+    const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
     state.slots.add(slotKey(person, field));
     state.picked = null;
-    toast("段落" + String(c.para).padStart(2, "0") + "已收錄", {
-      kicker: "解鎖劇情",
-      title: "段落" + String(c.para).padStart(2, "0"),
-      sub: "已收錄",
-    });
+    toastPara(c.para);
+    noteFinalPara(wasFinal);
     save();
     withScroll(renderBook);
+    if (window.BBNTutorial) window.BBNTutorial.onKeyword(person, field);
   }
   function tryName(name, relId, gap, slotEl) {
     const rel = RELS.find((r) => r.id === relId);
@@ -1087,17 +1195,14 @@
     }
     const gaps = relGaps(rel);
     const wasReady = relReady(rel);
+    const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
     gaps[gap] = name;
     state.picked = null;
-    if (!wasReady && relReady(rel)) {
-      toast("段落" + String(rel.para).padStart(2, "0") + "已收錄", {
-        kicker: "解鎖劇情",
-        title: "段落" + String(rel.para).padStart(2, "0"),
-        sub: "已收錄",
-      });
-    }
+    if (!wasReady && relReady(rel)) toastPara(rel.para);
+    noteFinalPara(wasFinal);
     save();
     withScroll(renderBook);
+    if (window.BBNTutorial) window.BBNTutorial.onName(rel.id);
   }
 
   function idealSplit(w) {
@@ -1146,6 +1251,7 @@
       return;
     }
     placeWatch(spot);
+    if (window.BBNTutorial) window.BBNTutorial.onWatch(true);
   }
 
   function goalText() {
@@ -1697,11 +1803,8 @@
     const s = (10 + pulse * 4) * (scale || 1);
     ctx.save();
     ctx.translate(x, y);
-    ctx.globalAlpha = 0.55 + 0.45 * pulse;
-    ctx.fillStyle = "rgba(255, 214, 120, 0.28)";
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 1.7, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = 0.72 + 0.28 * pulse;
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "#ffedc5";
     ctx.beginPath();
     ctx.moveTo(0, -s);
@@ -1732,7 +1835,7 @@
       ctx.restore();
       return;
     }
-    drawStarlight(e.x - w / 2 - 8, e.y + h / 2 + 6, 1);
+    drawStarlight(e.x - w / 2 + 2, e.y + h / 2 - 2, 1);
   }
   function drawGrayClue(e) {
     const found = e.clueId && state.clues.has(e.clueId);
@@ -2223,7 +2326,10 @@
     document.getElementById("btn-help-resume").addEventListener("click", () => { if (state.loc) showScreen("play"); });
     document.getElementById("btn-map").addEventListener("click", () => showScreen("map"));
     for (const card of document.querySelectorAll(".place-card")) {
-      card.addEventListener("click", () => enterLoc(card.dataset.loc));
+      card.addEventListener("click", () => {
+        if (window.BBNTutorial && window.BBNTutorial.allowLoc && !window.BBNTutorial.allowLoc(card.dataset.loc)) return;
+        enterLoc(card.dataset.loc);
+      });
     }
     el.continueBtn.addEventListener("click", () => showScreen("map"));
     el.resetBtn.addEventListener("click", () => {
@@ -2247,10 +2353,16 @@
     document.getElementById("btn-submit").addEventListener("click", askSubmit);
     document.getElementById("submit-continue").addEventListener("click", () => el.submit.classList.add("hidden"));
     document.getElementById("submit-end").addEventListener("click", () => {
-      el.submit.classList.add("hidden");
-      closeBook();
+      playEndingCinema();
+    });
+    document.getElementById("end-cinema-title").addEventListener("click", () => {
+      document.getElementById("end-cinema").classList.add("hidden");
+      showScreen("title");
+    });
+    document.getElementById("end-cinema-replay").addEventListener("click", () => {
       localStorage.removeItem(KEY);
-      showScreen("over");
+      localStorage.removeItem("shaoshu-tutorial-v1");
+      location.href = location.pathname;
     });
     document.getElementById("btn-restart").addEventListener("click", () => {
       localStorage.removeItem(KEY);
@@ -2265,7 +2377,11 @@
     el.watchBtn.addEventListener("click", () => { if (!paused()) toggleWatch(); });
     document.getElementById("coach-ok").addEventListener("click", dismissCoach);
     for (const btn of el.book.querySelectorAll("[data-tab]")) {
-      btn.addEventListener("click", () => { state.tab = btn.dataset.tab; renderBook(); });
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        renderBook();
+        if (window.BBNTutorial) window.BBNTutorial.onTab(state.tab);
+      });
     }
     let drag = null;
     let swallowClick = false;
@@ -2351,6 +2467,7 @@
       if (tile) {
         state.bagId = tile.dataset.clue;
         renderBook();
+        if (window.BBNTutorial) window.BBNTutorial.onBag(tile.dataset.clue);
         return;
       }
       const chip = ev.target.closest(".chip");
@@ -2363,7 +2480,10 @@
       if (slot && state.picked) applyPayload(state.picked, slot);
     });
     for (const pin of document.querySelectorAll(".pin")) {
-      pin.addEventListener("click", () => enterLoc(pin.dataset.loc));
+      pin.addEventListener("click", () => {
+        if (window.BBNTutorial && window.BBNTutorial.allowLoc && !window.BBNTutorial.allowLoc(pin.dataset.loc)) return;
+        enterLoc(pin.dataset.loc);
+      });
     }
     canvas.addEventListener("click", (ev) => {
       if (paused()) return;
@@ -2604,7 +2724,7 @@
     showScreen("help");
     ok(document.getElementById("screen-help").classList.contains("on"), "tutorial is its own screen");
     ok(document.querySelector("#screen-help .controls-list").textContent.indexOf("空白鍵") >= 0, "tutorial lists the watch");
-    ok(document.querySelector("#screen-help").textContent.indexOf("前往斗南") >= 0, "tutorial leads to the map");
+    ok(document.querySelector("#screen-help").textContent.indexOf("全都熟悉了") >= 0, "tutorial leads to the map");
     const t14 = clueById("T14");
     ok(t14.text === "刑場的草叢裡找到的名條，沾了血，有兩個彈孔。執行紀錄寫著蓄意殺人報復，執行「槍決」。", "T14 keeps the original hint");
     const t20 = clueById("T20");
@@ -2872,11 +2992,25 @@
   const problems = selfCheck();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
-    setRenderMode, toggleRenderMode, blocked, camera,
+    setRenderMode, toggleRenderMode, blocked, camera, showScreen, openBook, closeBook, askSubmit, showSubmit, playEndingCinema, toast, toastPara,
+    get CLUES() { return CLUES; }, get PARAS() { return PARAS; }, get RELS() { return RELS; }, get PEOPLE() { return PEOPLE; },
+    get LOCS() { return LOCS; }, get ENTITIES() { return ENTITIES; },
     redraw() { resize(); draw(); syncHud(); },
     walk(dx, dy) { movePlayer(dx, dy); },
     teleport(x, y) { state.px = x; state.py = y; state.dest = null; },
     press(code, on) { if (on) down.add(code); else down.delete(code); },
+    worldToScreen(x, y) {
+      const cam = camera();
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: rect.left + (x - cam.x) * cam.scale,
+        y: rect.top + (y - cam.y) * cam.scale,
+        scale: cam.scale,
+      };
+    },
+    closeDialog() { closeDialog(); },
+    sugarWatch() { return LOCS.sugar.watches[0];
+    },
   };
   if (params.has("hook")) {
     window.__bbn = { enterLoc, placeWatch, aimWatch, setRenderMode, openBook, showScreen, state,
