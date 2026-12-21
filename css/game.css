@@ -13,7 +13,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; touch-action: none; overscroll-behavior: none; }
 body {
   background: radial-gradient(1100px 680px at 50% 35%, #2c261f 0%, var(--desk) 68%);
   overflow: hidden;
@@ -146,7 +146,7 @@ h1 {
 .pin.done .pin-dot { background: #6d2c32; }
 .pin.here .pin-label { background: #fff; }
 
-#view { position: fixed; inset: 0; width: 100%; height: 100%; display: none; z-index: 0; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: none; z-index: 0; touch-action: none; }
 body[data-screen="play"] #view { display: block; }
 
 #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
@@ -298,17 +298,16 @@ body[data-screen="play"] #view { display: block; }
 #dialog {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  bottom: 18px;
   transform: translateX(-50%);
-  width: min(560px, calc(100% - 360px));
-  background: #f7f1e4;
-  color: var(--ink);
-  padding: 14px 16px 12px;
+  width: min(79vw, 1180px);
   z-index: 7;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  color: #261e18;
+  pointer-events: none;
 }
-#dialog .who { color: var(--seal); letter-spacing: 0.16em; font-size: 13px; }
-#dialog p { white-space: pre-wrap; line-height: 1.7; margin: 8px 0 12px; }
+#dialog .dlg-panel { pointer-events: auto; }
+#dialog .who { color: #f3e0b0; letter-spacing: 0.16em; font-size: 16px; }
+#dialog p { white-space: pre-wrap; line-height: 1.7; margin: 8px 0 12px; color: #261e18; }
 #dialog .clue-photo {
   display: block;
   width: 168px;

@@ -49,6 +49,9 @@
     dlgWho: document.getElementById("dlg-who"),
     dlgText: document.getElementById("dlg-text"),
     dlgBtns: document.getElementById("dlg-buttons"),
+    dlgPortrait: document.getElementById("dlg-portrait"),
+    dlgArrow: document.getElementById("dlg-arrow"),
+    fullscreenBtn: document.getElementById("btn-fullscreen"),
     coach: document.getElementById("coach"),
     toast: document.getElementById("toast"),
     flash: document.getElementById("flash"),
@@ -631,9 +634,14 @@
   function openDialog(who, text, buttons, opt) {
     opt = opt || {};
     state.dialog = { buttons: buttons };
-    el.dlgWho.textContent = "";
+    const speaker = who || "";
+    el.dlgWho.textContent = speaker;
+    el.dialog.classList.toggle("has-speaker", !!speaker);
+    const detective = speaker === "偵探";
+    el.dialog.classList.toggle("has-portrait", detective);
+    if (el.dlgPortrait) el.dlgPortrait.hidden = !detective;
     const color = opt.color || "#8f2f2c";
-    const tag = opt.tag || (who ? "【" + who + "】" : "");
+    const tag = opt.tag || "";
     let body;
     if (opt.code && opt.code.lines) {
       const poem = opt.code.lines.map((line) => {
@@ -649,7 +657,7 @@
     if (opt.tail) body += esc(opt.tail);
     const photo = opt.image ? `<img class="clue-photo" src="${esc(opt.image)}" alt="">` : "";
     el.dlgText.innerHTML = photo + (tag ? `<span class="tag" style="color:${color}">${esc(tag)}</span> ` : "") +
-      `<span style="color:${opt.colorBody || "#241c16"}">${body}</span>`;
+      `<span style="color:${opt.colorBody || "#261e18"}">${body}</span>`;
     el.dlgBtns.innerHTML = "";
     for (const b of buttons) {
       const btn = document.createElement("button");
@@ -2317,6 +2325,42 @@
     return errors;
   }
 
+  function fullscreenNode() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function syncFullscreenBtn() {
+    const btn = el.fullscreenBtn;
+    if (!btn) return;
+    const on = !!fullscreenNode();
+    btn.textContent = on ? "退出全螢幕" : "全螢幕";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "退出全螢幕" : "全螢幕");
+  }
+  function toggleFullscreen() {
+    const root = document.documentElement;
+    if (fullscreenNode()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+    } else {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) Promise.resolve(req.call(root)).catch(() => {});
+    }
+  }
+  function lockViewportZoom() {
+    const stopZoom = (ev) => {
+      if (ev.ctrlKey || ev.metaKey) ev.preventDefault();
+    };
+    window.addEventListener("wheel", stopZoom, { passive: false });
+    window.addEventListener("gesturestart", (ev) => ev.preventDefault());
+    window.addEventListener("gesturechange", (ev) => ev.preventDefault());
+    window.addEventListener("keydown", (ev) => {
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      if (ev.code === "Equal" || ev.code === "Minus" || ev.code === "Digit0" || ev.code === "NumpadAdd" || ev.code === "NumpadSubtract" || ev.key === "+" || ev.key === "-" || ev.key === "=") {
+        ev.preventDefault();
+      }
+    });
+  }
+
   function bind() {
     document.getElementById("btn-letter").addEventListener("click", () => showScreen("letter"));
     document.getElementById("btn-to-help").addEventListener("click", () => showScreen("help"));
@@ -2375,6 +2419,18 @@
       openBook("map");
     });
     el.watchBtn.addEventListener("click", () => { if (!paused()) toggleWatch(); });
+    if (el.fullscreenBtn) el.fullscreenBtn.addEventListener("click", toggleFullscreen);
+    if (el.dlgArrow) {
+      el.dlgArrow.addEventListener("click", () => {
+        const buttons = (state.dialog && state.dialog.buttons) || [];
+        const primary = buttons.find((b) => b.primary) || buttons[0];
+        if (primary) primary.act();
+      });
+    }
+    document.addEventListener("fullscreenchange", syncFullscreenBtn);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenBtn);
+    syncFullscreenBtn();
+    lockViewportZoom();
     document.getElementById("coach-ok").addEventListener("click", dismissCoach);
     for (const btn of el.book.querySelectorAll("[data-tab]")) {
       btn.addEventListener("click", () => {
@@ -2530,7 +2586,7 @@
         }
         return;
       }
-      if (ev.target && ev.target.tagName === "BUTTON" && state.screen === "play" && !state.book && !state.dialog && ev.target.closest("#hud, .sidebtns, .hud, #btn-render, #btn-leave, #btn-book, #btn-watch")) ev.target.blur();
+      if (ev.target && ev.target.tagName === "BUTTON" && state.screen === "play" && !state.book && !state.dialog && ev.target.closest("#hud, .sidebtns, .hud, #btn-render, #btn-leave, #btn-book, #btn-watch, #btn-fullscreen")) ev.target.blur();
       else if (ev.target && ev.target.tagName === "BUTTON") return;
       if (ev.code === "Space" && !paused()) toggleWatch();
       if (ev.code === "KeyM" && state.screen === "play" && !state.dialog && !state.coach) {
