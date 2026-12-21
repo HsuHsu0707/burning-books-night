@@ -25,6 +25,11 @@ body.v2[data-screen="over"] .ppt-chrome-clocks,
 body.v2.book-open .ppt-chrome-clocks { display: block; }
 body.v2[data-screen="play"] .ppt-chrome-clocks { display: none; }
 body.v2 .ppt-chrome-frame { display: block; opacity: 1; z-index: 3; }
+body.v2[data-screen="opening"] .ppt-stage,
+body.v2[data-screen="opening"] .ppt-chrome-frame { display: none; }
+body.v2[data-screen="opening"] { background: #000000; }
+body[data-screen="opening"] #sparkle-trail { display: none; }
+#screen-opening.on { background: #000000; }
 body.v2.book-open .ppt-chrome-clocks { z-index: 1; }
 body.v2 .ppt-stage { z-index: 40; }
 body.v2 .scene-sparks {
@@ -495,6 +500,7 @@ body.v2 .letter-key {
   background: transparent;
 }
 #tutor-mask.solid { background: rgba(8, 4, 3, 0.78); pointer-events: auto; }
+#tutor-mask.solid.clear { background: transparent; }
 #tutor-mask.dim { background: rgba(8, 4, 3, 0.55); }
 #tutor-spot {
   position: absolute; pointer-events: none;
@@ -601,7 +607,9 @@ body.v2 #dialog { z-index: 28; }
   z-index: 1;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
 }
-#dialog .dlg-portrait[hidden] { display: none; }
+#dialog .dlg-portrait[hidden],
+#tutor-dialog.no-portrait .dlg-portrait { display: none; }
+#tutor-dialog.no-portrait .dlg-panel { padding-left: 86px; }
 #dialog .dlg-panel, #tutor-dialog .dlg-panel {
   position: relative;
   z-index: 2;

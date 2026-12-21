@@ -30,6 +30,11 @@ button:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
   overflow: auto;
 }
 .screen.on { display: grid; place-items: center; padding: 28px 18px; }
+#screen-opening.on {
+  display: block;
+  padding: 0;
+  background: #000000;
+}
 
 .folder {
   width: min(760px, 100%);

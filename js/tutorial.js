@@ -133,11 +133,15 @@
   function showDialog(html) {
     ui.dialog.classList.remove("hidden");
     ui.text.innerHTML = highlight(html);
+    const opening = state.pack === "ch1";
+    ui.dialog.classList.toggle("no-portrait", opening);
     ui.mask.classList.add("solid");
+    ui.mask.classList.toggle("clear", opening || state.pack === "ch2" || state.pack === "ch3");
   }
   function hideDialog() {
     ui.dialog.classList.add("hidden");
-    ui.mask.classList.remove("solid");
+    ui.dialog.classList.remove("no-portrait");
+    ui.mask.classList.remove("solid", "clear");
   }
 
   function say(pack, after) {
@@ -147,6 +151,25 @@
     showRoot(true);
     clearSpot();
     showDialog(LINES[pack][0]);
+  }
+
+  function beginOpening() {
+    const d = demo();
+    if (d && d.showScreen) d.showScreen("opening");
+    setStep("ch1");
+    showRoot(true);
+    say("ch1", startEnvelope);
+  }
+
+  function resetToCover() {
+    state.pack = null;
+    state.waiting = null;
+    state.line = 0;
+    hideDialog();
+    clearSpot();
+    ui.envelope.classList.add("hidden");
+    showRoot(false);
+    if (!state.done) setStep("idle");
   }
 
   function advanceDialog() {
@@ -536,7 +559,7 @@
     finish();
     const g = game();
     if (!g) return;
-    if (g.screen === "title") demo().showScreen("letter");
+    if (g.screen === "title" || g.screen === "opening") demo().showScreen("letter");
   }
 
   function blocksPlay() {
@@ -626,9 +649,11 @@
       if (!state.active || state.done) return;
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      setStep("ch1");
-      showRoot(true);
-      say("ch1", startEnvelope);
+      beginOpening();
+    }, true);
+    document.getElementById("btn-back-title").addEventListener("click", () => {
+      if (!state.active || state.done) return;
+      resetToCover();
     }, true);
     document.getElementById("btn-to-help").addEventListener("click", (ev) => {
       if (!state.active || state.done || state.step !== "letter") return;
@@ -644,6 +669,13 @@
     }, true);
     window.addEventListener("keydown", (ev) => {
       if (!state.active || state.done) return;
+      const g = game();
+      if (ev.code === "Enter" && g && g.screen === "title" && !state.pack) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        beginOpening();
+        return;
+      }
       if (state.pack && (ev.code === "Enter" || ev.code === "Space")) {
         ev.preventDefault();
         advanceDialog();
@@ -652,7 +684,7 @@
       if ((state.step === "qe" || state.step === "explore") && (ev.code === "KeyQ" || ev.code === "KeyE") && state.pack === "ch15") {
         advanceDialog();
       }
-    });
+    }, true);
   }
 
   function tick() {
@@ -685,6 +717,7 @@
     },
     onScreen: function (name) {
       if (!state.active || state.done) return;
+      if (name === "title") resetToCover();
       if (name === "letter" && state.step === "envelope") return;
     },
     allowLoc: guardEnter,
