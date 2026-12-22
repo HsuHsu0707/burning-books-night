@@ -366,9 +366,9 @@ img[src=""], img:not([src]) { display: none !important; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 #toast.wrong {
   top: 26%;
-  padding: 20px 40px;
-  font-size: 36px;
-  letter-spacing: 0.16em;
+  padding: 12px 28px;
+  font-size: 24px;
+  letter-spacing: 0.14em;
 }
 
 #flash {
