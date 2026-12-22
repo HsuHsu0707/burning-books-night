@@ -281,6 +281,7 @@
     const kicker = box.querySelector(".toast-kicker");
     const title = box.querySelector(".toast-title");
     const sub = box.querySelector(".toast-sub");
+    box.classList.toggle("wrong", msg === "推理錯誤");
     if (notice) {
       box.classList.remove("plain");
       if (kicker) kicker.textContent = notice.kicker || "";
@@ -1139,13 +1140,13 @@
     const lines = good
       ? [
           "你將線索、真相、證據全部交給師母",
-          "這些過往被埋藏的歷史被你還原了，師母與相關家屬將故事與真相給予政府，並要求政府實施轉型正義，政府決定建立紀念館紀念那些因此而喪命的人、也決定將真相與故事告訴大眾",
+          "這些過往被埋藏的歷史被你還原了，\n師母與相關家屬將故事與真相給予政府，\n並要求政府實施轉型正義，\n政府決定建立紀念館紀念那些因此而喪命的人、\n也決定將真相與故事告訴大眾",
           "達成結局：紀念館成立，轉型正義成功",
         ]
       : [
           "你將部分線索、真相、證據交給師母",
-          "由於缺少部分關鍵訊息與真相，師母要求政府實施轉型正義被拒絕，只能回到死者墓地將這些訊息放到墓前慰問死者",
-          "達成結局：證據不足\n原本該實施的轉型正義區域，被政府改成商業區賺錢，轉型正義沒有達成",
+          "由於缺少部分關鍵訊息與真相，\n師母要求政府實施轉型正義被拒絕，\n只能回到死者墓地將這些訊息放到墓前慰問死者",
+          "達成結局：證據不足\n原本該實施的轉型正義區域，\n被政府改成商業區賺錢，\n轉型正義沒有達成",
         ];
     const stage = document.getElementById("end-cinema");
     const text = document.getElementById("end-cinema-text");
@@ -2171,11 +2172,16 @@
     ctx.fillText(text, e.x - w / 2, e.y + 26);
   }
   function drawRange(w, strong) {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 2.4);
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, 74 + pulse * 10, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 214, 120, " + (0.16 + pulse * 0.1) + ")";
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
-    ctx.setLineDash(strong ? [11, 8] : [3, 8]);
-    ctx.strokeStyle = strong ? "rgba(244, 222, 170, 0.95)" : "rgba(110, 82, 36, 0.45)";
-    ctx.lineWidth = strong ? 2.5 : 1.5;
+    ctx.setLineDash(strong ? [11, 8] : [8, 7]);
+    ctx.strokeStyle = strong ? "rgba(255, 232, 170, 0.98)" : "rgba(255, 214, 120, 0.82)";
+    ctx.lineWidth = strong ? 3 : 2.4;
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -2191,22 +2197,33 @@
     const pulse = 0.5 + 0.5 * Math.sin(time * 3);
     const near = Math.hypot(state.px - w.x, state.py - w.y) < SPOT;
     ctx.beginPath();
-    ctx.arc(w.x, w.y, 18 + (near ? pulse * 4 : 0), 0, Math.PI * 2);
-    ctx.strokeStyle = active || near ? "#f0d78c" : "rgba(140,104,48,0.9)";
-    ctx.lineWidth = 3;
+    ctx.arc(w.x, w.y, 42 + pulse * 6 + (near ? 5 : 0), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 220, 130, " + (0.22 + pulse * 0.16) + ")";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, 32 + (near ? pulse * 5 : 0), 0, Math.PI * 2);
+    ctx.strokeStyle = active || near ? "#ffe7a0" : "#f0d78c";
+    ctx.lineWidth = 4;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(w.x, w.y, 9, 0, Math.PI * 2);
-    ctx.fillStyle = active ? "#f4e7c4" : "#f7f1e4";
+    ctx.arc(w.x, w.y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = active ? "#f4e7c4" : "#fff6dc";
     ctx.fill();
     ctx.strokeStyle = "#6a5424";
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(w.x, w.y);
-    ctx.lineTo(w.x, w.y - 6);
+    ctx.lineTo(w.x, w.y - 7);
     ctx.moveTo(w.x, w.y);
-    ctx.lineTo(w.x + 4, w.y + 2);
+    ctx.lineTo(w.x + 5, w.y + 2);
     ctx.stroke();
+    ctx.font = "700 16px 'Noto Serif TC', 'WenQuanYi Micro Hei', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(42, 24, 12, 0.72)";
+    ctx.fillRect(w.x - 30, w.y + 46, 60, 22);
+    ctx.fillStyle = "#ffe9b0";
+    ctx.fillText("懷錶", w.x, w.y + 62);
+    ctx.textAlign = "start";
   }
   function roundRect(x, y, w, h, r) {
     ctx.beginPath();

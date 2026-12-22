@@ -117,7 +117,7 @@
     hideBox(ui.arrow);
     hideBox(ui.drag);
     ui.root.classList.remove("spot-cut");
-    ui.mask.classList.remove("solid", "dim");
+    ui.mask.classList.remove("solid", "dim", "qe-clear");
     state.lock = null;
   }
 
@@ -201,7 +201,9 @@
     const opening = state.pack === "ch1";
     ui.dialog.classList.toggle("no-portrait", !portraitPack(state.pack));
     state.soft = !!soft;
-    if (soft) {
+    const qeStep = state.pack === "ch15" || state.step === "qe";
+    ui.mask.classList.toggle("qe-clear", qeStep);
+    if (soft || qeStep) {
       ui.mask.classList.remove("solid");
     } else {
       ui.mask.classList.add("solid");
@@ -214,7 +216,7 @@
   function hideDialog() {
     ui.dialog.classList.add("hidden");
     ui.dialog.classList.remove("no-portrait", "dlg-collapsed");
-    ui.mask.classList.remove("solid", "clear", "letter-dim");
+    ui.mask.classList.remove("solid", "clear", "letter-dim", "qe-clear");
     state.soft = false;
     syncHide();
   }
@@ -713,8 +715,12 @@
   function afterWatchOpen() {
     setStep("qe");
     state.pack = "ch15";
-    showDialog(LINES.ch15[0]);
+    showRoot(true);
+    clearSpot();
+    showDialog(LINES.ch15[0], true);
+    ui.mask.classList.add("qe-clear");
     state.waiting = () => {
+      ui.mask.classList.remove("qe-clear");
       state.pack = "ch16";
       showDialog(LINES.ch16[0]);
       state.waiting = () => {
@@ -767,6 +773,7 @@
   function blocksPlay() {
     if (!state.active || state.done) return false;
     if (movingStep() && (!state.pack || state.soft)) return false;
+    if (state.step === "qe" && state.pack === "ch15") return false;
     if (state.pack || state.lock) return true;
     if (state.step === "ch1" || state.step === "envelope" || state.step === "ch2" || state.step === "ch4") return true;
     return false;
@@ -917,7 +924,8 @@
         return;
       }
       if ((state.step === "qe" || state.step === "explore") && (ev.code === "KeyQ" || ev.code === "KeyE") && state.pack === "ch15") {
-        advanceDialog();
+        // Keep the Q/E lesson open so the split can rotate in view; the player continues by clicking the dialog.
+        return;
       }
     }, true);
   }

@@ -96,7 +96,7 @@ body.v2 .sidebtns button {
 }
 body.v2 .sidebtns #btn-book { background: linear-gradient(180deg, #a9372a, #88271e 55%, #5e170f); }
 body.v2 #btn-render [data-mode].on { color: var(--v2-gold); }
-body.v2 .hintbar { background: rgba(36,12,8,0.82); color: #f0d9a8; border-top: 1px solid #c99a4e; }
+body.v2 .hintbar { background: rgba(36,12,8,0.82); color: #f0d9a8; border-top: 1px solid #c99a4e; bottom: 54px; }
 body.v2 .prompt { background: rgba(36,12,8,0.88); color: var(--v2-cream); border: 1px solid #c99a4e; }
 body.v2 #btn-watch {
   background: url("../assets/ui/watch.png") center/cover no-repeat, radial-gradient(circle at 40% 35%, #fff2c6, #e0b25e 60%, #8a5a22);
