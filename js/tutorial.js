@@ -430,14 +430,34 @@
     hideBox(ui.drag);
   }
 
+  // 圖三：找到教學線索時，先把線索框壓暗、教學對話留在下方；對話讀完才亮出線索框，且只留「翻開紀錄簿」
+  function clueDlg() { return document.getElementById("dialog"); }
+  function hideClueClose() {
+    const d = clueDlg();
+    if (!d) return;
+    d.querySelectorAll("#dlg-buttons button").forEach((b) => {
+      if (b.textContent.indexOf("關閉") >= 0) b.hidden = true;
+    });
+  }
+  function setCluePending(on) {
+    const d = clueDlg();
+    if (d) d.classList.toggle("clue-pending", !!on);
+    document.body.classList.toggle("clue-pending", !!on);
+    if (on) hideClueClose();
+  }
+
   function afterPickup() {
     setStep("after-clue");
+
     clearWorldGuide();
     hideBox(ui.spot);
     ui.root.classList.remove("spot-cut");
+    setCluePending(true);
     setTimeout(() => {
       say("ch8", () => {
         setStep("open-book");
+        setCluePending(false);
+        hideClueClose();
         lockBookButton();
       }, true);
     }, 80);
@@ -1048,10 +1068,19 @@
       }
       if (!open && state.step === "close-book") startWatchGuide();
     },
+    holdClue: function () {
+      if (!state.active || state.done) return false;
+      const d = clueDlg();
+      return !!(d && d.classList.contains("clue-inspect") && !d.classList.contains("hidden")
+        && (state.step === "after-clue" || state.step === "open-book"));
+    },
     onDialogClose: function () {
       if (!state.active || state.done) return;
       const g = game();
       if (g && g.book) return;
+      const d = clueDlg();
+      if (d) d.classList.remove("clue-pending");
+      document.body.classList.remove("clue-pending");
       if (state.step === "open-book") lockBookButton();
     },
     onBag: function (id) {

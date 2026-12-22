@@ -907,3 +907,24 @@ body.tutor-on.book-open #tutor-dialog .dlg-hide {
   body.v2 #book.ledger .bookhead { padding-left: 132px; }
   #dialog.clue-inspect, body.tutor-on #dialog.clue-inspect { top: auto; bottom: 54px; }
 }
+
+/* 圖三：教學線索剛找到時，先壓暗線索框，讓注意力落在下方的教學對話框 */
+body.v2 #dialog.clue-inspect.clue-pending { z-index: 55; pointer-events: none; }
+body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
+#dialog.clue-inspect.clue-pending::after {
+  content: ""; position: absolute; inset: 0; border-radius: 10px; z-index: 5;
+  background: rgba(4, 3, 2, 0.74); pointer-events: none;
+}
+
+/* 圖一：教學對話時，人物檔案皮革背景往下延長，蓋住下方花紋，外框線留在上面 */
+body.v2.tutor-on.book-open.dialog-open::before {
+  content: "";
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  top: calc(100% - 126px);
+  bottom: 0;
+  background: #1c0b08 url("../assets/ui/leather.jpg") center bottom / cover;
+  z-index: 20;
+  pointer-events: none;
+}

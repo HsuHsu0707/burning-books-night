@@ -700,7 +700,7 @@
     const gameVisible = !el.dialog.classList.contains("hidden") && !el.dialog.classList.contains("dlg-collapsed");
     document.body.classList.toggle("dialog-open", !!(tutorVisible || gameVisible));
     if (tutorDlg) {
-      const clueOpen = gameVisible && el.dialog.classList.contains("clue-inspect");
+      const clueOpen = gameVisible && el.dialog.classList.contains("clue-inspect") && !el.dialog.classList.contains("clue-pending");
       if (clueOpen && tutorVisible) {
         const clueTop = el.dialog.getBoundingClientRect().top;
         tutorDlg.style.bottom = Math.max(28, Math.round(window.innerHeight - clueTop + 12)) + "px";
@@ -2640,6 +2640,7 @@
       if (ev.code === "Escape") {
         if (el.submit && !el.submit.classList.contains("hidden")) { el.submit.classList.add("hidden"); return; }
         if (state.book) closeBook();
+        if (window.BBNTutorial && window.BBNTutorial.holdClue && window.BBNTutorial.holdClue()) return;
         else if (state.dialog) closeDialog();
         else if (state.screen === "help") showScreen(state.loc ? "play" : "title");
         else if (state.screen === "letter") showScreen(state.loc ? "play" : "title");
@@ -2647,6 +2648,7 @@
         return;
       }
       if (ev.code === "KeyF") {
+        if (window.BBNTutorial && window.BBNTutorial.holdClue && window.BBNTutorial.holdClue()) return;
         if (state.dialog) { closeDialog(); return; }
         if ((state.screen === "letter" || state.screen === "help") && state.loc) { showScreen("play"); return; }
         if (state.screen === "play" && !state.book && !state.coach) {
