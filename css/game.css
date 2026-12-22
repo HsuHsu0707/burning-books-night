@@ -190,7 +190,7 @@ body[data-screen="play"] #view { display: block; }
 .hintbar {
   position: fixed;
   left: 16px;
-  bottom: 16px;
+  bottom: 54px;
   background: rgba(244, 236, 220, 0.94);
   color: #241c16;
   font-size: 13px;
@@ -364,6 +364,12 @@ img[src=""], img:not([src]) { display: none !important; }
   z-index: 110;
 }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.wrong {
+  top: 26%;
+  padding: 20px 40px;
+  font-size: 36px;
+  letter-spacing: 0.16em;
+}
 
 #flash {
   position: fixed;
@@ -432,9 +438,36 @@ img[src=""], img:not([src]) { display: none !important; }
 #book.ledger .bookbar .bar > span { background: #c6a15a; }
 #book.ledger .bookbar b { color: #f3e0b8; font-weight: 600; }
 #book.ledger #book-close { border-color: #c6a15a; color: #f3e0b8; }
-#book.ledger #book-body { padding: 0 14px 14px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+#book.ledger #book-body { padding: 0 14px 96px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 .sheet { flex: 1; min-height: 0; display: grid; gap: 12px; }
-.sheet.bag { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 12px; min-height: 0; }
+.sheet.bag {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  height: 100%;
+}
+.sheet.bag > .colscroll {
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.bag .tiles {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  align-content: stretch;
+}
+.sheet.bag .tile { min-height: 0; }
+.sheet.bag .detail {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 .people-top, .soup-top { display: grid; grid-template-columns: 1.45fr 0.7fr; gap: 12px; min-height: 0; }
 .sheet.people, .sheet.soup { grid-template-rows: 1fr auto; }
 .story-layout { display: grid; grid-template-columns: 148px 1fr 230px; gap: 12px; min-height: 0; }
@@ -467,8 +500,8 @@ img[src=""], img:not([src]) { display: none !important; }
   gap: 4px;
 }
 .tile i { position: absolute; top: 6px; left: 8px; font-style: normal; font-size: 12px; color: #8a7360; }
-.tile .clue-thumb { width: 52px; height: 52px; object-fit: contain; }
-.detail .clue-big { width: 140px; height: 140px; object-fit: contain; }
+.tile .clue-thumb { width: min(72px, 46%); height: min(72px, 46%); object-fit: contain; }
+.detail .clue-big { width: min(180px, 42%); height: min(180px, 28vh); object-fit: contain; }
 .tile span { font-size: 13px; letter-spacing: 0.04em; }
 .tile.on { border-color: #c6a15a; box-shadow: 0 0 0 1px #c6a15a; }
 .tile.miss { background: #241910; color: #8d7b68; border: 1px dashed #5c4636; cursor: default; }
