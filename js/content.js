@@ -161,7 +161,7 @@
       gaps: ["張志明", "林秀蘭"],
       bits: [0, "不知道，借出這本書的人，正是他的女友", 1, "。"],
       more: "兩人是在斗南認識的。秀蘭從沒告訴他，每個週日晚上她去了哪裡。" },
-    { id: "殺了", para: 24, after: "T11",
+    { id: "殺了", para: 24, after: "T11", alsoAfter: ["T18"],
       gaps: ["李文雄", "林阿土"],
       bits: ["刺死", 0, "的，是", 1, "。"],
       more: "女兒死後，他四處打聽，終於知道是誰交出了那份名單。" },
@@ -246,7 +246,7 @@
       watches: [{ id: "list", x: 530, y: 370, r: 350, when: "民國四十一年寒假", moment: "夜裡，寫名單" }],
     },
     sugar: {
-      id: "sugar", name: "糖廠倉庫與甘蔗田", w: 1870, h: 1288, spawn: spot("ware", 0.50, 0.84),
+      id: "sugar", name: "糖廠倉庫與甘蔗田", w: 1870, h: 1288, spawn: spot("ware", 0.28, 0.80),
       plates: [PLATES.ware, PLATES.cane],
       grounds: [{
         x: 0, y: 0, w: 1870, h: 1288,
@@ -450,7 +450,7 @@
       watches: [{ id: "list", x: 640, y: 420, r: 330, when: "民國四十一年寒假", moment: "夜裡，寫名單" }],
     },
     sugar: {
-      id: "sugar", name: "糖廠倉庫與甘蔗田", w: 1500, h: 860, spawn: { x: 240, y: 680 },
+      id: "sugar", name: "糖廠倉庫與甘蔗田", w: 1500, h: 860, spawn: { x: 230, y: 310 },
       watches: [{ id: "sugar", x: 700, y: 420, r: 360, when: "民國四十二年", moment: "甘蔗收成季，傍晚" }],
     },
     shimu: { id: "shimu", name: "師母家", w: 1180, h: 760, spawn: { x: 280, y: 600 }, watches: [] },

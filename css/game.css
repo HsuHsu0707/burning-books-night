@@ -162,7 +162,7 @@ body[data-screen="play"] #view { display: block; }
   color: var(--ink);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
-.locplate { top: 16px; left: 16px; max-width: min(460px, calc(100% - 200px)); padding: 12px 14px 11px; }
+.locplate { top: 16px; left: 168px; max-width: min(460px, calc(100% - 340px)); padding: 12px 14px 11px; }
 .locplate h2 { margin: 0; font-size: 20px; letter-spacing: 0.12em; font-weight: 600; }
 .era { margin-top: 3px; font-size: 13px; letter-spacing: 0.08em; color: var(--muted); }
 .era.past { color: var(--seal); }
@@ -677,6 +677,6 @@ body[data-screen="play"] #view { display: block; }
   h1 { font-size: 44px; letter-spacing: 0.12em; }
   .folder, .letter { padding: 28px 22px 22px; }
   #dialog { width: calc(100% - 24px); }
-  .locplate { max-width: calc(100% - 32px); }
+  .locplate { left: 148px; top: 58px; max-width: calc(100% - 164px); }
   .hintbar { display: none; }
 }
