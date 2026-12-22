@@ -74,7 +74,7 @@ body.v2 .screen { z-index: 6; }
 body.v2 #hud { z-index: 10; }
 body.v2 #book { z-index: 14; }
 body.v2.book-open .ppt-stage { z-index: 40; }
-body.v2 #dialog { z-index: 22; }
+body.v2 #dialog { z-index: 200; }
 body.v2 #coach { z-index: 23; }
 body.v2 #submit-view { z-index: 24; }
 body.v2 #toast { z-index: 110; }
@@ -713,31 +713,28 @@ body[data-screen="map"] #tutor-spot-player {
 #dialog, #tutor-dialog {
   position: fixed;
   left: 50%;
-  top: 108px;
-  bottom: auto;
+  bottom: 54px;
   transform: translateX(-50%);
   width: min(79vw, 1180px);
-  z-index: 28;
+  z-index: 200;
 }
-body.v2 #dialog { z-index: 28; }
+body.v2 #dialog { z-index: 200; }
 #tutor-dialog {
-  position: absolute;
-  top: 108px;
-  bottom: auto;
-  z-index: 2;
+  position: fixed;
+  bottom: 28px;
+  z-index: 200;
   cursor: pointer;
   pointer-events: auto;
 }
 #dialog .dlg-portrait, #tutor-dialog .dlg-portrait {
   position: absolute;
   left: 4px;
-  top: calc(100% - 22px);
-  bottom: auto;
-  height: 220px;
+  bottom: calc(100% - 22px);
+  height: 280px;
   width: auto;
   max-width: 34%;
   object-fit: contain;
-  object-position: left top;
+  object-position: left bottom;
   pointer-events: none;
   z-index: 1;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
@@ -758,7 +755,7 @@ body.v2 #dialog { z-index: 28; }
 #dialog .who, #tutor-who {
   position: absolute;
   left: 36px;
-  top: -18px;
+  top: -26px;
   z-index: 3;
   display: grid;
   place-items: center;
@@ -847,14 +844,14 @@ body.v2 #btn-fullscreen {
   pointer-events: none;
 }
 #dialog.clue-inspect {
-  top: 108px;
-  bottom: auto;
-  z-index: 64;
+  top: auto;
+  bottom: 54px;
+  z-index: 210;
 }
-body.v2 #dialog.clue-inspect { z-index: 64; }
+body.v2 #dialog.clue-inspect { z-index: 210; }
 body.tutor-on #dialog.clue-inspect {
-  top: 292px;
-  bottom: auto;
+  top: auto;
+  bottom: 54px;
 }
 #dialog.clue-inspect .dlg-hide { display: none !important; }
 body.clue-inspect-open #toast,
@@ -869,16 +866,17 @@ body.dialog-open .hintbar {
   transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 .hintbar { transition: opacity 0.2s ease, visibility 0.2s ease; }
+body.tutor-on.book-open #book.ledger {
+  bottom: 118px;
+}
 body.book-open #dialog,
 body.book-open #tutor-dialog,
 body.tutor-on.book-open #tutor-dialog {
-  top: 128px;
-  bottom: auto;
+  bottom: 8px;
   width: min(74vw, 1040px);
 }
 body.tutor-on.book-open #tutor-dialog {
-  top: 128px;
-  bottom: auto;
+  bottom: 8px;
   width: min(74vw, 1040px);
 }
 body.tutor-on.book-open #tutor-dialog .dlg-panel {
@@ -907,6 +905,5 @@ body.tutor-on.book-open #tutor-dialog .dlg-hide {
   #btn-fullscreen { top: 10px; left: 10px; right: auto; bottom: auto; }
   body.v2 .locplate { left: 148px; top: 58px; }
   body.v2 #book.ledger .bookhead { padding-left: 132px; }
-  #dialog, #tutor-dialog, #dialog.clue-inspect { top: 88px; }
-  body.tutor-on #dialog.clue-inspect { top: 260px; }
+  #dialog.clue-inspect, body.tutor-on #dialog.clue-inspect { top: auto; bottom: 54px; }
 }

@@ -699,6 +699,15 @@
     const tutorVisible = tutorDlg && !tutorDlg.classList.contains("hidden") && !tutorDlg.classList.contains("dlg-collapsed");
     const gameVisible = !el.dialog.classList.contains("hidden") && !el.dialog.classList.contains("dlg-collapsed");
     document.body.classList.toggle("dialog-open", !!(tutorVisible || gameVisible));
+    if (tutorDlg) {
+      const clueOpen = gameVisible && el.dialog.classList.contains("clue-inspect");
+      if (clueOpen && tutorVisible) {
+        const clueTop = el.dialog.getBoundingClientRect().top;
+        tutorDlg.style.bottom = Math.max(28, Math.round(window.innerHeight - clueTop + 12)) + "px";
+      } else {
+        tutorDlg.style.bottom = "";
+      }
+    }
   }
   function setDialogCollapsed(on) {
     document.body.classList.toggle("dlg-collapsed", !!on);

@@ -303,8 +303,7 @@ body[data-screen="play"] #view { display: block; }
 #dialog {
   position: fixed;
   left: 50%;
-  top: 108px;
-  bottom: auto;
+  bottom: 18px;
   transform: translateX(-50%);
   width: min(79vw, 1180px);
   z-index: 7;
