@@ -10,7 +10,7 @@
 }
 .ppt-stage { display: none; }
 body.v2 .ppt-stage {
-  display: block; position: fixed; inset: 0; z-index: 40; pointer-events: none;
+  display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none;
 }
 body.v2 .ppt-chrome {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -157,12 +157,16 @@ body.v2 .cover-lockup {
 body.v2 .cover-title { margin: 0 auto; height: clamp(64px, 12vh, 112px); }
 body.v2 .cover-actions {
   position: absolute; left: 50%; bottom: 4.8vh; transform: translateX(-50%);
-  width: min(520px, 80vw); z-index: 3;
+  width: min(760px, 92vw); z-index: 3;
 }
 body.v2 .cover-title img { height: 100%; width: auto; max-width: 100%; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.55)); }
 body.v2 .cover-actions { justify-content: center; margin-top: 0; }
-body.v2 #btn-letter { min-width: 220px; min-height: 50px; font-size: 24px; letter-spacing: 0.28em; }
-body.v2 #screen-cover .linkish { display: inline-block; margin-top: 8px; }
+body.v2 #btn-letter,
+body.v2 #btn-continue,
+body.v2 #btn-reset {
+  min-width: 220px; min-height: 50px; font-size: 24px; letter-spacing: 0.28em;
+}
+body.v2 #screen-cover .cover-actions { gap: 14px; }
 
 @keyframes twinkle {
   0%, 100% { opacity: 0.35; transform: scale(0.82) rotate(0deg); }
@@ -302,19 +306,41 @@ body.v2 .controls-list kbd, body.v2 .hintbar kbd {
 body.v2 #screen-help .row { justify-content: center; margin-top: 22px; }
 
 /* Town map */
-body.v2 #screen-map.on { background: #1a0b08 url("../assets/ui/leather.jpg") center/cover; }
-body.v2 .map-wrap { width: min(1680px, 94vw); }
-body.v2 .map-head { margin-bottom: 8px; }
+body.v2 #screen-map.on {
+  background: #1a0b08 url("../assets/ui/leather.jpg") center/cover;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 3.2vh 2.2vw 3.4vh;
+}
+body.v2 .map-wrap {
+  width: min(1680px, 96vw);
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+body.v2 .map-head { margin-bottom: 8px; flex: none; }
 body.v2 .map-head h2 {
   margin: 0; font-size: clamp(36px, 4vw, 56px); letter-spacing: 0.16em;
   background: linear-gradient(100deg, #b66b20, #fff6bb 14%, #dc9130 28%, #ffffd9 40%, #f9c76b 52%, #b76d24 66%, #ffe996 80%, #fffbca 90%, #c48127);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 body.v2 .map-lead { margin: 4px 0 0; color: #ffedc5; font-family: "Noto Sans TC", sans-serif; font-size: 18px; }
-body.v2 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: stretch; }
-body.v2 .map-frame { aspect-ratio: auto; background: none; box-shadow: none; }
+body.v2 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: stretch; flex: 1; min-height: 0; }
+body.v2 .map-frame { aspect-ratio: auto; background: none; box-shadow: none; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
 body.v2 .town-fit { aspect-ratio: 1672 / 941; }
+body.v2 #screen-map .town-fit {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
 body.v2 .map-frame .town-fit { width: 100%; box-shadow: 0 0 0 2px #c48127, 0 0 0 5px #5a2d16, 0 0 0 7px #ecc27d; }
+body.v2 #screen-map .map-frame .town-fit { width: auto; height: 100%; }
+body.v2 .map-list { min-height: 0; overflow: auto; }
 body.v2 .map-list h3 {
   margin: 0 0 12px; color: #ffedc5; font-size: 28px; letter-spacing: 0.16em; font-weight: 700;
   padding-bottom: 8px;
@@ -679,6 +705,7 @@ body[data-screen="map"] #tutor-spot-player {
   letter-spacing: 0.06em;
   white-space: pre-line; opacity: 0; transition: opacity 0.8s ease;
 }
+#end-cinema-text .keep-phrase { white-space: nowrap; }
 #end-cinema-text.on { opacity: 1; }
 #end-cinema-actions { position: absolute; left: 0; right: 0; bottom: 36px; justify-content: center; }
 
@@ -686,7 +713,8 @@ body[data-screen="map"] #tutor-spot-player {
 #dialog, #tutor-dialog {
   position: fixed;
   left: 50%;
-  bottom: 54px;
+  top: 108px;
+  bottom: auto;
   transform: translateX(-50%);
   width: min(79vw, 1180px);
   z-index: 28;
@@ -694,7 +722,8 @@ body[data-screen="map"] #tutor-spot-player {
 body.v2 #dialog { z-index: 28; }
 #tutor-dialog {
   position: absolute;
-  bottom: 28px;
+  top: 108px;
+  bottom: auto;
   z-index: 2;
   cursor: pointer;
   pointer-events: auto;
@@ -702,12 +731,13 @@ body.v2 #dialog { z-index: 28; }
 #dialog .dlg-portrait, #tutor-dialog .dlg-portrait {
   position: absolute;
   left: 4px;
-  bottom: calc(100% - 22px);
-  height: 280px;
+  top: calc(100% - 22px);
+  bottom: auto;
+  height: 220px;
   width: auto;
   max-width: 34%;
   object-fit: contain;
-  object-position: left bottom;
+  object-position: left top;
   pointer-events: none;
   z-index: 1;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
@@ -728,7 +758,7 @@ body.v2 #dialog { z-index: 28; }
 #dialog .who, #tutor-who {
   position: absolute;
   left: 36px;
-  top: -26px;
+  top: -18px;
   z-index: 3;
   display: grid;
   place-items: center;
@@ -817,13 +847,13 @@ body.v2 #btn-fullscreen {
   pointer-events: none;
 }
 #dialog.clue-inspect {
-  top: 228px;
+  top: 108px;
   bottom: auto;
   z-index: 64;
 }
 body.v2 #dialog.clue-inspect { z-index: 64; }
 body.tutor-on #dialog.clue-inspect {
-  top: 228px;
+  top: 292px;
   bottom: auto;
 }
 #dialog.clue-inspect .dlg-hide { display: none !important; }
@@ -839,11 +869,16 @@ body.dialog-open .hintbar {
   transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 .hintbar { transition: opacity 0.2s ease, visibility 0.2s ease; }
-body.tutor-on.book-open #book.ledger {
-  bottom: 118px;
+body.book-open #dialog,
+body.book-open #tutor-dialog,
+body.tutor-on.book-open #tutor-dialog {
+  top: 128px;
+  bottom: auto;
+  width: min(74vw, 1040px);
 }
 body.tutor-on.book-open #tutor-dialog {
-  bottom: 8px;
+  top: 128px;
+  bottom: auto;
   width: min(74vw, 1040px);
 }
 body.tutor-on.book-open #tutor-dialog .dlg-panel {
@@ -872,5 +907,6 @@ body.tutor-on.book-open #tutor-dialog .dlg-hide {
   #btn-fullscreen { top: 10px; left: 10px; right: auto; bottom: auto; }
   body.v2 .locplate { left: 148px; top: 58px; }
   body.v2 #book.ledger .bookhead { padding-left: 132px; }
-  #dialog.clue-inspect, body.tutor-on #dialog.clue-inspect { top: 200px; }
+  #dialog, #tutor-dialog, #dialog.clue-inspect { top: 88px; }
+  body.tutor-on #dialog.clue-inspect { top: 260px; }
 }

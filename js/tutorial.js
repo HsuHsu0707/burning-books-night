@@ -131,6 +131,11 @@
     node.style.height = (rect.height + p * 2) + "px";
   }
 
+  function rectsOverlap(a, b) {
+    if (!a || !b) return false;
+    return a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top;
+  }
+
   function placeSpot(rect, pad) {
     if (!rect) { hideBox(ui.spot); ui.root.classList.remove("spot-cut"); return; }
     boxStyle(ui.spot, rect, pad);
@@ -143,6 +148,13 @@
   }
 
   function placePlayer(rect, pad) {
+    const target = ui.spot && !ui.spot.classList.contains("hidden")
+      ? { left: parseFloat(ui.spot.style.left) || 0, top: parseFloat(ui.spot.style.top) || 0, width: parseFloat(ui.spot.style.width) || 0, height: parseFloat(ui.spot.style.height) || 0 }
+      : null;
+    if (rectsOverlap(rect, target)) {
+      hideBox(ui.spotPlayer);
+      return;
+    }
     boxStyle(ui.spotPlayer, rect, pad == null ? 16 : pad);
   }
 
@@ -401,8 +413,8 @@
     const g = game();
     const player = demo().worldToScreen(g.px, g.py);
     ui.arrow.classList.remove("hidden");
-    ui.arrow.style.left = pos.x + "px";
-    ui.arrow.style.top = (pos.y - 36) + "px";
+    ui.arrow.style.left = Math.max(16, Math.min(pos.x, window.innerWidth - 16)) + "px";
+    ui.arrow.style.top = Math.max(28, Math.min(pos.y - 36, window.innerHeight - 28)) + "px";
     placeSpot({ left: pos.x - 28, top: pos.y - 28, width: 56, height: 56 }, 8);
     placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
     showDragArrow(
@@ -431,12 +443,24 @@
     }, 80);
   }
 
+  function visibleOpenBookBtn() {
+    const dialog = document.getElementById("dialog");
+    if (dialog && !dialog.classList.contains("hidden")) {
+      const btn = [...dialog.querySelectorAll("button")].find((b) => b.textContent.indexOf("翻開紀錄簿") >= 0);
+      if (rectOf(btn)) return btn;
+    }
+    return document.getElementById("btn-book");
+  }
+
   function lockBookButton() {
+    const g = game();
+    if (g && g.book) {
+      startBagGuide();
+      return;
+    }
     showRoot(true);
     hideDialog();
-    const btn = [...document.querySelectorAll("#dialog button")].find((b) => b.textContent.indexOf("翻開紀錄簿") >= 0)
-      || document.getElementById("btn-book");
-    placeSpot(rectOf(btn), 8);
+    placeSpot(rectOf(visibleOpenBookBtn()), 8);
     state.lock = "open-book";
   }
 
@@ -685,8 +709,8 @@
     placeSpot({ left: pos.x - 30, top: pos.y - 30, width: 60, height: 60 }, 10);
     placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
     ui.arrow.classList.remove("hidden");
-    ui.arrow.style.left = pos.x + "px";
-    ui.arrow.style.top = (pos.y - 40) + "px";
+    ui.arrow.style.left = Math.max(16, Math.min(pos.x, window.innerWidth - 16)) + "px";
+    ui.arrow.style.top = Math.max(28, Math.min(pos.y - 40, window.innerHeight - 28)) + "px";
     showDragArrow(
       { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
       { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
@@ -774,6 +798,7 @@
     if (!state.active || state.done) return false;
     if (movingStep() && (!state.pack || state.soft)) return false;
     if (state.step === "qe" && state.pack === "ch15") return false;
+    if (state.lock === "open-book" && !state.pack) return false;
     if (state.pack || state.lock) return true;
     if (state.step === "ch1" || state.step === "envelope" || state.step === "ch2" || state.step === "ch4") return true;
     return false;
@@ -790,9 +815,15 @@
       return !!(t.closest && (t.closest('.place-card[data-loc="sugar"]') || t.closest('.pin[data-loc="sugar"]')));
     }
     if (state.lock === "open-book") {
-      return !!(t.closest && (t.closest("#btn-book") || (t.closest("#dialog button") && t.textContent.indexOf("翻開紀錄簿") >= 0)));
+      return !!(t.closest && (
+        t.closest("#btn-book")
+        || t.closest("#book-close")
+        || (t.closest("#dialog button") && (t.textContent.indexOf("翻開紀錄簿") >= 0 || t.textContent.indexOf("關閉") >= 0))
+      ));
     }
-    if (state.lock === "bag-pick") return !!(t.closest && t.closest('.tile[data-clue="' + state.clueId + '"]'));
+    if (state.lock === "bag-pick") {
+      return !!(t.closest && (t.closest('.tile[data-clue="' + state.clueId + '"]') || t.closest("#book-close") || t.closest("#tutor-dialog")));
+    }
     if (state.lock === "bag-key") return true;
     if (state.lock === "to-people") return !!(t.closest && t.closest('#book [data-tab="people"]'));
     if (state.lock === "drop-key") return !!(t.closest && (t.closest("#book .chip") || t.closest("#book .slot")));
@@ -801,6 +832,12 @@
     if (state.lock === "close-book") return !!(t.closest && t.closest("#book-close"));
     if (state.lock === "restore") return true;
     return false;
+  }
+
+  function isBookControl(ev) {
+    const t = ev.target;
+    if (!t.closest) return false;
+    return !!t.closest("#book button, #book .tile, #book .chip, #book .slot, #book [data-go], #book .pin, #book .namepick, #btn-submit, #book-close");
   }
 
   function onPointer(ev) {
@@ -814,6 +851,20 @@
     }
     if (state.pack || (ui.dialog && !ui.dialog.classList.contains("hidden") && state.step !== "map-pick" && !movingStep())) {
       if (ev.target.closest && ev.target.closest("#tutor-dialog")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        advanceDialog();
+        return;
+      }
+      if (document.body.classList.contains("book-open") && state.pack) {
+        const tile = ev.target.closest && ev.target.closest(".tile");
+        const inertTile = tile && (tile.disabled || tile.classList.contains("miss"));
+        if (isBookControl(ev) && !inertTile && allowed(ev)) return;
+        if (isBookControl(ev) && !inertTile && !allowed(ev)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
         ev.preventDefault();
         ev.stopPropagation();
         advanceDialog();
@@ -987,8 +1038,21 @@
     onBook: function (open, tab) {
       if (!state.active || state.done) return;
       if (open) clearWorldGuide();
-      if (open && state.step === "open-book") startBagGuide();
+      if (open && (state.step === "open-book" || state.step === "after-clue")) startBagGuide();
+      if (!open && (state.step === "bag" || state.step === "bag-pick" || state.step === "bag-key")) {
+        state.pack = null;
+        state.waiting = null;
+        hideDialog();
+        setStep("open-book");
+        lockBookButton();
+      }
       if (!open && state.step === "close-book") startWatchGuide();
+    },
+    onDialogClose: function () {
+      if (!state.active || state.done) return;
+      const g = game();
+      if (g && g.book) return;
+      if (state.step === "open-book") lockBookButton();
     },
     onBag: function (id) {
       if (!state.active || state.done) return;
