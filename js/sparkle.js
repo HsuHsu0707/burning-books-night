@@ -25,7 +25,6 @@
     const n = burst ? 3 : 1;
     for (let i = 0; i < n; i++) {
       if (particles.length >= MAX) particles.shift();
-      const star = Math.random() > 0.42;
       particles.push({
         x: x + (Math.random() - 0.5) * 10,
         y: y + (Math.random() - 0.5) * 10,
@@ -35,38 +34,12 @@
         vr: (Math.random() - 0.5) * 0.08,
         life: 1,
         decay: 0.016 + Math.random() * 0.018,
-        size: star ? 5 + Math.random() * 7 : 1.4 + Math.random() * 2.2,
-        star: star,
+        size: 1.6 + Math.random() * 2.8,
+        star: false,
         color: PALETTE[(Math.random() * PALETTE.length) | 0],
         twinkle: Math.random() * Math.PI * 2,
       });
     }
-  }
-
-  function drawStar(p, alpha) {
-    const s = p.size;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rot);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.moveTo(0, -s);
-    ctx.lineTo(s * 0.18, -s * 0.18);
-    ctx.lineTo(s, 0);
-    ctx.lineTo(s * 0.18, s * 0.18);
-    ctx.lineTo(0, s);
-    ctx.lineTo(-s * 0.18, s * 0.18);
-    ctx.lineTo(-s, 0);
-    ctx.lineTo(-s * 0.18, -s * 0.18);
-    ctx.closePath();
-    ctx.fill();
-    ctx.globalAlpha = alpha * 0.9;
-    ctx.fillStyle = "#fffbe3";
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(0.8, s * 0.16), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 
   function drawDust(p, alpha) {
@@ -101,8 +74,7 @@
         continue;
       }
       const alpha = Math.max(0, p.life) * (0.55 + 0.45 * Math.sin(p.twinkle));
-      if (p.star) drawStar(p, alpha);
-      else drawDust(p, alpha);
+      drawDust(p, alpha);
     }
     raf = requestAnimationFrame(tick);
   }

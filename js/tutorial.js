@@ -3,6 +3,7 @@
   const KEY = "shaoshu-tutorial-v1";
   const params = new URLSearchParams(location.search);
   const SHOT = params.get("shot");
+  const TUTOR_CLUE = "T18";
 
   const LINES = {
     ch1: [
@@ -21,10 +22,8 @@
       "每個地點都有顯示剩餘線索數量",
       "先選擇這裡開始調查吧",
     ],
-    ch7: [
-      "蒐集一下線索吧四處看看",
-      "那裡好像有線索，去看一下吧",
-    ],
+    ch7: ["這裡好像值得調查"],
+    ch7b: ["那裡好像有線索，去看一下吧"],
     ch8: [
       "找到的線索會收錄到紀錄簿裡",
       "點開打開紀錄簿",
@@ -36,13 +35,11 @@
     ch10: [
       "關鍵字收錄後會出現在人物檔案頁面下方",
       "可以將線索拖入上方人物檔案",
-      "右側關係圖會出現對應連線",
     ],
     ch11: ["填寫正確，對應的段落劇情會解鎖"],
-    ch12: [
-      "某些劇情會需要填寫對應關係",
-      "蒐集物品、完成人物檔案、解鎖劇情都能增加還原度",
-    ],
+    ch12: ["某些劇情會需要填寫對應關係"],
+    ch12b: ["蒐集物品、完成人物檔案、解鎖劇情都能增加還原度"],
+    ch12c: ["右側關係圖會出現對應連線"],
     ch13: ["努力蒐集線索補全劇情，讓還原度達到100%吧"],
     ch14: [
       "懷錶好像對那裡有反應",
@@ -58,7 +55,10 @@
     root: document.getElementById("tutor"),
     mask: document.getElementById("tutor-mask"),
     spot: document.getElementById("tutor-spot"),
+    spotB: document.getElementById("tutor-spot-b"),
+    spotPlayer: document.getElementById("tutor-spot-player"),
     arrow: document.getElementById("tutor-arrow"),
+    drag: document.getElementById("tutor-drag"),
     skip: document.getElementById("tutor-skip"),
     dialog: document.getElementById("tutor-dialog"),
     text: document.getElementById("tutor-text"),
@@ -75,10 +75,12 @@
     clueId: null,
     waiting: null,
     done: false,
+    soft: false,
   };
 
   function demo() { return window.__demo; }
   function game() { return demo() && demo().state; }
+  function syncHide() { if (window.BBNSyncDialogHide) window.BBNSyncDialogHide(); }
 
   function readSave() {
     try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (err) { return null; }
@@ -104,23 +106,44 @@
     document.body.classList.toggle("tutor-on", !!on);
   }
 
+  function hideBox(node) {
+    if (node) node.classList.add("hidden");
+  }
+
   function clearSpot() {
-    ui.spot.classList.add("hidden");
-    ui.arrow.classList.add("hidden");
+    hideBox(ui.spot);
+    hideBox(ui.spotB);
+    hideBox(ui.spotPlayer);
+    hideBox(ui.arrow);
+    hideBox(ui.drag);
+    ui.root.classList.remove("spot-cut");
     ui.mask.classList.remove("solid", "dim");
     state.lock = null;
   }
 
-  function placeSpot(rect, pad) {
-    if (!rect) { clearSpot(); return; }
+  function boxStyle(node, rect, pad) {
+    if (!node || !rect) { hideBox(node); return; }
     const p = pad == null ? 10 : pad;
-    ui.spot.classList.remove("hidden");
-    ui.spot.style.left = (rect.left - p) + "px";
-    ui.spot.style.top = (rect.top - p) + "px";
-    ui.spot.style.width = (rect.width + p * 2) + "px";
-    ui.spot.style.height = (rect.height + p * 2) + "px";
-    ui.mask.classList.add("dim");
-    ui.mask.classList.remove("solid");
+    node.classList.remove("hidden");
+    node.style.left = (rect.left - p) + "px";
+    node.style.top = (rect.top - p) + "px";
+    node.style.width = (rect.width + p * 2) + "px";
+    node.style.height = (rect.height + p * 2) + "px";
+  }
+
+  function placeSpot(rect, pad) {
+    if (!rect) { hideBox(ui.spot); ui.root.classList.remove("spot-cut"); return; }
+    boxStyle(ui.spot, rect, pad);
+    ui.root.classList.add("spot-cut");
+    ui.mask.classList.remove("solid", "dim");
+  }
+
+  function placeSpotB(rect, pad) {
+    boxStyle(ui.spotB, rect, pad);
+  }
+
+  function placePlayer(rect, pad) {
+    boxStyle(ui.spotPlayer, rect, pad == null ? 16 : pad);
   }
 
   function rectOf(node) {
@@ -130,27 +153,79 @@
     return r;
   }
 
-  function showDialog(html) {
+  function unionRect(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    const left = Math.min(a.left, b.left);
+    const top = Math.min(a.top, b.top);
+    const right = Math.max(a.right, b.right);
+    const bottom = Math.max(a.bottom, b.bottom);
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  function showDragArrow(fromRect, toRect) {
+    if (!fromRect || !toRect || !ui.drag) { hideBox(ui.drag); return; }
+    const x1 = fromRect.left + fromRect.width / 2;
+    const y1 = fromRect.top + fromRect.height / 2;
+    const x2 = toRect.left + toRect.width / 2;
+    const y2 = toRect.top + toRect.height / 2;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const hx = x2 - ux * 16;
+    const hy = y2 - uy * 16;
+    const px = -uy;
+    const py = ux;
+    ui.drag.classList.remove("hidden");
+    ui.drag.setAttribute("viewBox", "0 0 " + window.innerWidth + " " + window.innerHeight);
+    ui.drag.innerHTML =
+      '<path class="tutor-drag-line" d="M' + x1 + " " + y1 + " L" + hx + " " + hy + '"/>' +
+      '<polygon class="tutor-drag-head" points="' +
+      x2 + "," + y2 + " " +
+      (hx + px * 8) + "," + (hy + py * 8) + " " +
+      (hx - px * 8) + "," + (hy - py * 8) + '"/>';
+  }
+
+  function portraitPack(pack) {
+    return pack === "ch2" || pack === "ch3" || pack === "ch4" || pack === "ch5"
+      || pack === "ch7" || pack === "ch7-1"
+      || pack === "ch14-a" || pack === "ch14-b"
+      || pack === "ch16" || pack === "ch17" || pack === "ch18";
+  }
+
+  function showDialog(html, soft) {
     ui.dialog.classList.remove("hidden");
     ui.text.innerHTML = highlight(html);
     const opening = state.pack === "ch1";
-    ui.dialog.classList.toggle("no-portrait", opening);
-    ui.mask.classList.add("solid");
-    ui.mask.classList.toggle("clear", opening || state.pack === "ch2" || state.pack === "ch3");
+    ui.dialog.classList.toggle("no-portrait", !portraitPack(state.pack));
+    state.soft = !!soft;
+    if (soft) {
+      ui.mask.classList.remove("solid");
+    } else {
+      ui.mask.classList.add("solid");
+      ui.mask.classList.toggle("clear", opening);
+      ui.mask.classList.toggle("letter-dim", state.pack === "ch2" || state.pack === "ch3");
+    }
+    document.body.classList.remove("dlg-collapsed");
+    syncHide();
   }
   function hideDialog() {
     ui.dialog.classList.add("hidden");
-    ui.dialog.classList.remove("no-portrait");
-    ui.mask.classList.remove("solid", "clear");
+    ui.dialog.classList.remove("no-portrait", "dlg-collapsed");
+    ui.mask.classList.remove("solid", "clear", "letter-dim");
+    state.soft = false;
+    syncHide();
   }
 
-  function say(pack, after) {
+  function say(pack, after, soft) {
     state.pack = pack;
     state.line = 0;
     state.waiting = after || null;
     showRoot(true);
-    clearSpot();
-    showDialog(LINES[pack][0]);
+    if (!soft) clearSpot();
+    showDialog(LINES[pack][0], soft);
   }
 
   function beginOpening() {
@@ -177,7 +252,7 @@
     const lines = LINES[state.pack] || [ui.text.textContent];
     if (state.line < lines.length - 1) {
       state.line += 1;
-      showDialog(lines[state.line]);
+      showDialog(lines[state.line], state.soft);
       return true;
     }
     const next = state.waiting;
@@ -192,16 +267,26 @@
     const d = demo();
     return d.CLUES.filter((c) => c.loc === "sugar");
   }
-  function firstSugarClue() {
+  function tutorialClue() {
     const d = demo();
+    return d.CLUES.find((c) => c.id === TUTOR_CLUE) || d.CLUES.find((c) => c.loc === "sugar" && c.era === "present" && c.keyword);
+  }
+  function firstSugarClue() {
     const g = game();
+    const pinned = tutorialClue();
+    if (pinned && g && !g.clues.has(pinned.id)) return pinned;
+    const d = demo();
     const list = d.CLUES.filter((c) => c.loc === "sugar" && c.era === "present" && c.keyword && !g.clues.has(c.id));
     list.sort((a, b) => Math.hypot(a.x - g.px, a.y - g.py) - Math.hypot(b.x - g.px, b.y - g.py));
-    return list[0] || d.CLUES.find((c) => c.loc === "sugar" && c.keyword);
+    return list[0] || pinned;
   }
   function sugarDone() {
     const g = game();
     return sugarClues().every((c) => g.clues.has(c.id));
+  }
+  function clueEntity(id) {
+    const d = demo();
+    return d.ENTITIES.find((e) => e.clueId === id) || d.CLUES.find((c) => c.id === id);
   }
 
   function setStep(step) {
@@ -259,14 +344,12 @@
   function startMapCount() {
     showRoot(true);
     hideDialog();
-    const status = document.querySelector('#screen-map .pin-status[data-status="sugar"]')
-      || document.querySelector('#screen-map .place-card[data-loc="sugar"]');
-    placeSpot(rectOf(status), 12);
+    const card = document.querySelector('#screen-map .place-card[data-loc="sugar"]');
+    const status = document.querySelector('#screen-map .pin-status[data-status="sugar"]');
+    placeSpot(rectOf(card) || rectOf(status), 10);
     state.lock = "map-count";
-    showDialog(LINES.ch6[0]);
-    ui.mask.classList.remove("solid");
-    ui.mask.classList.add("dim");
     state.pack = "ch6-count";
+    showDialog(LINES.ch6[0], true);
     state.waiting = startMapPick;
   }
 
@@ -276,105 +359,151 @@
     const card = document.querySelector('#screen-map .place-card[data-loc="sugar"]');
     const pin = document.querySelector('#screen-map .pin[data-loc="sugar"]');
     placeSpot(rectOf(card) || rectOf(pin), 10);
+    if (pin) placeSpotB(rectOf(pin), 8);
     state.lock = "map-pick";
-    showDialog(LINES.ch6[1]);
-    ui.mask.classList.remove("solid");
-    ui.mask.classList.add("dim");
     state.pack = "ch6-pick";
+    showDialog(LINES.ch6[1], true);
     state.waiting = () => {
       hideDialog();
-      const card = document.querySelector('#screen-map .place-card[data-loc="sugar"]');
-      placeSpot(rectOf(card), 10);
+      const nextCard = document.querySelector('#screen-map .place-card[data-loc="sugar"]');
+      placeSpot(rectOf(nextCard), 10);
       state.lock = "map-pick";
     };
   }
 
   function startSugarTalk() {
     setStep("sugar-talk");
-    say("ch7", () => {
-      setStep("find-clue");
+    say("ch7", startFindClue);
+  }
+
+  function startFindClue() {
+    setStep("find-clue");
+    showRoot(true);
+    pointClue();
+    state.pack = "ch7-1";
+    showDialog(LINES.ch7b[0], true);
+    state.waiting = () => {
+      hideDialog();
       pointClue();
-    });
+    };
   }
 
   function pointClue() {
     const clue = firstSugarClue();
     if (!clue) return;
     state.clueId = clue.id;
+    const ent = clueEntity(clue.id) || clue;
     showRoot(true);
-    hideDialog();
     ui.mask.classList.remove("solid");
-    ui.mask.classList.add("dim");
-    const pos = demo().worldToScreen(clue.x, clue.y);
+    const pos = demo().worldToScreen(ent.x, ent.y);
+    const g = game();
+    const player = demo().worldToScreen(g.px, g.py);
     ui.arrow.classList.remove("hidden");
     ui.arrow.style.left = pos.x + "px";
     ui.arrow.style.top = (pos.y - 36) + "px";
     placeSpot({ left: pos.x - 28, top: pos.y - 28, width: 56, height: 56 }, 8);
+    placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
+    showDragArrow(
+      { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
+      { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
+    );
     state.lock = null;
+  }
+
+  function clearWorldGuide() {
+    hideBox(ui.spotPlayer);
+    hideBox(ui.arrow);
+    hideBox(ui.drag);
   }
 
   function afterPickup() {
     setStep("after-clue");
+    clearWorldGuide();
+    hideBox(ui.spot);
+    ui.root.classList.remove("spot-cut");
     setTimeout(() => {
       say("ch8", () => {
         setStep("open-book");
         lockBookButton();
-      });
+      }, true);
     }, 80);
-    ui.dialog.style.bottom = "auto";
-    ui.dialog.style.top = "28px";
   }
 
   function lockBookButton() {
     showRoot(true);
     hideDialog();
-    ui.dialog.style.bottom = "";
-    ui.dialog.style.top = "";
     const btn = [...document.querySelectorAll("#dialog button")].find((b) => b.textContent.indexOf("翻開紀錄簿") >= 0)
       || document.getElementById("btn-book");
     placeSpot(rectOf(btn), 8);
     state.lock = "open-book";
   }
 
+  function bagTile() {
+    return document.querySelector('.tile[data-clue="' + state.clueId + '"]');
+  }
+
   function startBagGuide() {
     setStep("bag");
     showRoot(true);
-    showDialog(LINES.ch9[0]);
+    const tile = bagTile();
+    placeSpot(rectOf(tile), 8);
+    state.lock = "bag-pick";
     state.pack = "ch9-open";
+    showDialog(LINES.ch9[0], true);
     state.waiting = () => {
       setStep("bag-pick");
       hideDialog();
-      const tile = document.querySelector('.tile[data-clue="' + state.clueId + '"]');
-      placeSpot(rectOf(tile), 8);
+      placeSpot(rectOf(bagTile()), 8);
       state.lock = "bag-pick";
     };
   }
 
+  function keywordNode() {
+    return document.querySelector("#book .detail mark, #book .dragbox .chip, #book .detail .chip");
+  }
+
   function afterBagPick() {
     setStep("bag-key");
-    showDialog(LINES.ch9[1]);
+    showRoot(true);
+    placeSpot(rectOf(keywordNode()), 8);
+    state.lock = "bag-key";
     state.pack = "ch9-key";
+    showDialog(LINES.ch9[1], true);
     state.waiting = () => {
       hideDialog();
-      const key = document.querySelector("#book .detail mark, #book .dragbox .chip, #book .detail .chip");
-      placeSpot(rectOf(key), 8);
-      state.lock = "bag-key";
       setStep("to-people");
-      setTimeout(() => {
-        const tab = document.querySelector('#book [data-tab="people"]');
-        placeSpot(rectOf(tab), 8);
-        state.lock = "to-people";
-      }, 700);
+      const tab = document.querySelector('#book [data-tab="people"]');
+      placeSpot(rectOf(tab), 8);
+      state.lock = "to-people";
     };
+  }
+
+  function keywordTargets() {
+    const d = demo();
+    const clue = d.CLUES.find((c) => c.id === state.clueId) || tutorialClue();
+    const chip = [...document.querySelectorAll("#book .chip[data-payload]")].find((n) => n.dataset.payload === "kw:" + clue.keyword);
+    const slot = document.querySelector('#book .slot[data-person="' + clue.person + '"][data-field="' + clue.field + '"]');
+    const card = [...document.querySelectorAll("#book .pcard")].find((n) => {
+      const title = n.querySelector("h3");
+      return title && title.textContent.trim() === clue.person;
+    });
+    const pool = document.querySelector("#book .v2pool, #book .poolbar");
+    return { clue, chip, slot, card, pool };
   }
 
   function startPeopleGuide() {
     setStep("people");
-    showDialog(LINES.ch10[0]);
+    showRoot(true);
+    guideKeywordDrop();
+    const started = keywordTargets();
+    if (started.card) started.card.scrollIntoView({ block: "nearest", inline: "nearest" });
+    guideKeywordDrop();
     state.pack = "ch10-a";
+    showDialog(LINES.ch10[0], true);
     state.waiting = () => {
-      showDialog(LINES.ch10[1]);
+      guideKeywordDrop();
       state.pack = "ch10-b";
+      showDialog(LINES.ch10[1], true);
       state.waiting = () => {
         hideDialog();
         guideKeywordDrop();
@@ -383,96 +512,159 @@
   }
 
   function guideKeywordDrop() {
-    setStep("drop-key");
-    const d = demo();
-    const clue = d.CLUES.find((c) => c.id === state.clueId);
-    const chip = [...document.querySelectorAll("#book .chip[data-payload]")].find((n) => n.dataset.payload === "kw:" + clue.keyword);
-    const slot = document.querySelector('#book .slot[data-person="' + clue.person + '"][data-field="' + clue.field + '"]');
-    const a = rectOf(chip);
-    const b = rectOf(slot);
-    if (a && b) {
-      placeSpot({
-        left: Math.min(a.left, b.left),
-        top: Math.min(a.top, b.top),
-        width: Math.max(a.right, b.right) - Math.min(a.left, b.left),
-        height: Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top),
-      }, 10);
-    } else placeSpot(rectOf(chip) || rectOf(slot), 8);
+    if (state.step !== "people" && state.step !== "drop-key") setStep("drop-key");
+    else if (state.step === "people") setStep("drop-key");
+    const t = keywordTargets();
+    const poolRect = rectOf(t.pool) || rectOf(t.chip);
+    const cardRect = rectOf(t.card) || rectOf(t.slot);
+    placeSpot(poolRect, 10);
+    placeSpotB(cardRect, 8);
+    showDragArrow(rectOf(t.chip) || poolRect, rectOf(t.slot) || cardRect);
     state.lock = "drop-key";
   }
 
   function afterKeyword() {
-    setStep("rel-line");
-    showDialog(LINES.ch10[2]);
-    state.pack = "ch10-c";
-    state.waiting = () => {
-      setStep("to-soup");
-      hideDialog();
-      const tab = document.querySelector('#book [data-tab="soup"]');
-      placeSpot(rectOf(tab), 8);
-      state.lock = "to-soup";
-    };
+    setStep("to-soup");
+    hideDialog();
+    hideBox(ui.drag);
+    hideBox(ui.spotB);
+    const tab = document.querySelector('#book [data-tab="soup"]');
+    placeSpot(rectOf(tab), 8);
+    state.lock = "to-soup";
+  }
+
+  function showAllStory() {
+    const all = document.querySelector('#book [data-who="全部"]');
+    if (all && !all.classList.contains("on")) all.click();
   }
 
   function startSoupGuide() {
     setStep("soup");
-    showDialog(LINES.ch11[0]);
+    showAllStory();
     state.pack = "ch11";
+    showDialog(LINES.ch11[0]);
     state.waiting = () => {
-      showDialog(LINES.ch12[0]);
-      state.pack = "ch12";
-      state.waiting = () => {
-        hideDialog();
-        guideNameDrop();
-      };
+      showAllStory();
+      startNameGuide();
     };
   }
 
-  function guideNameDrop() {
-    setStep("drop-name");
-    const slot = document.querySelector("#book .name-slot");
-    const pool = document.querySelector("#book .v2pool, #book .poolbar");
-    if (slot) placeSpot(rectOf(slot), 10);
-    else placeSpot(rectOf(pool), 10);
-    state.lock = slot ? "drop-name" : null;
-    if (!slot) {
-      showDialog("把下方名字池的名字拖進關係空格，填對就會留在原位。");
-      state.pack = "name-help";
-      state.waiting = () => afterNameOrSkip();
-    }
+  function scrollStoryToRel() {
+    const slot = document.querySelector('#book .name-slot[data-rel="殺了"]') || document.querySelector("#book .name-slot");
+    const story = document.querySelector("#book .story");
+    if (!slot || !story) return;
+    const sr = story.getBoundingClientRect();
+    const r = slot.getBoundingClientRect();
+    story.scrollTop += (r.top + r.height / 2) - (sr.top + sr.height / 2);
   }
 
-  function afterNameOrSkip() {
-    setStep("restore-talk");
-    showDialog(LINES.ch12[1]);
-    state.pack = "ch12-1";
+  function startNameGuide() {
+    setStep("drop-name");
+    showRoot(true);
+    showAllStory();
+    scrollStoryToRel();
+    guideNameDrop();
+    state.pack = "ch12";
+    showDialog(LINES.ch12[0], true);
     state.waiting = () => {
       hideDialog();
-      const dial = document.querySelector("#book .donutpane, #book .v2dial, #book .bookbar");
-      placeSpot(rectOf(dial), 8);
-      state.lock = "restore";
-      setStep("restore");
-      showRoot(true);
-      ui.spot.onclick = () => {
-        ui.spot.onclick = null;
-        showDialog(LINES.ch13[0]);
-        state.pack = "ch13";
-        state.waiting = () => {
-          setStep("close-book");
-          hideDialog();
-          const close = document.getElementById("book-close");
-          placeSpot(rectOf(close), 8);
-          state.lock = "close-book";
-        };
-      };
+      guideNameDrop();
+    };
+  }
+
+  function nameTargets() {
+    const slots = [...document.querySelectorAll("#book .name-slot")].filter((n) => !n.classList.contains("stayed") && !n.textContent.trim());
+    const slot = slots[0] || document.querySelector("#book .name-slot");
+    const pool = document.querySelector("#book .sheet.soup .v2pool, #book .sheet.soup .poolbar, #book .v2pool, #book .poolbar");
+    const rel = slot && slot.dataset.rel;
+    const gap = slot ? Number(slot.dataset.gap) : 0;
+    const d = demo();
+    const relDef = d.RELS.find((r) => r.id === rel);
+    const expect = relDef ? relDef.gaps[gap] : null;
+    const chip = expect
+      ? [...document.querySelectorAll("#book .chip.namechip")].find((n) => n.textContent === expect)
+      : document.querySelector("#book .chip.namechip");
+    return { slot, pool, chip, slots };
+  }
+
+  function guideNameDrop() {
+    if (state.step !== "drop-name") setStep("drop-name");
+    showAllStory();
+    const t = nameTargets();
+    const poolRect = rectOf(t.pool);
+    const slotRect = rectOf(t.slot);
+    placeSpot(poolRect || slotRect, 10);
+    placeSpotB(slotRect, 8);
+    showDragArrow(rectOf(t.chip) || poolRect, slotRect);
+    state.lock = t.slot ? "drop-name" : null;
+  }
+
+  function relFilled() {
+    const d = demo();
+    const g = game();
+    const clue = d.CLUES.find((c) => c.id === state.clueId) || tutorialClue();
+    const rel = d.RELS.find((r) => r.after === clue.id || (r.alsoAfter || []).indexOf(clue.id) >= 0);
+    if (!rel) return !!document.querySelector("#book .name-slot.stayed");
+    const gaps = g.rels[rel.id];
+    return !!gaps && gaps.every((name, i) => name === rel.gaps[i]);
+  }
+
+  function afterNamesFilled() {
+    setStep("restore-talk");
+    hideBox(ui.drag);
+    hideBox(ui.spotB);
+    const dial = document.querySelector("#book .donutpane, #book .v2dial, #book .bookbar");
+    placeSpot(rectOf(dial), 8);
+    state.pack = "ch12-1";
+    showDialog(LINES.ch12b[0], true);
+    state.lock = "restore";
+    state.waiting = () => {
+      hideDialog();
+      showRelLineTalk();
+    };
+  }
+
+  function showRelLineTalk() {
+    setStep("rel-line");
+    showRoot(true);
+    const tab = document.querySelector('#book [data-tab="people"]');
+    if (tab) tab.click();
+    const web = document.querySelector("#book .web, #book .relmap");
+    placeSpot(rectOf(web), 8);
+    state.pack = "ch12-2";
+    showDialog(LINES.ch12c[0], true);
+    state.lock = "restore";
+    state.waiting = () => {
+      hideDialog();
+      startRestoreHighlight();
+    };
+  }
+
+  function startRestoreHighlight() {
+    setStep("restore");
+    showRoot(true);
+    const dial = document.querySelector("#book .donutpane, #book .v2dial, #book .bookbar");
+    placeSpot(rectOf(dial), 8);
+    state.lock = "restore";
+  }
+
+  function startCloseTalk() {
+    state.pack = "ch13";
+    showDialog(LINES.ch13[0]);
+    state.waiting = () => {
+      setStep("close-book");
+      hideDialog();
+      const close = document.getElementById("book-close");
+      placeSpot(rectOf(close), 8);
+      state.lock = "close-book";
     };
   }
 
   function startWatchGuide() {
     setStep("watch-talk");
     showRoot(true);
-    showDialog(LINES.ch14[0]);
     state.pack = "ch14-a";
+    showDialog(LINES.ch14[0]);
     state.waiting = () => {
       setStep("walk-watch");
       hideDialog();
@@ -484,13 +676,19 @@
     const d = demo();
     const w = d.LOCS.sugar.watches[0];
     const pos = d.worldToScreen(w.x, w.y);
+    const g = game();
+    const player = d.worldToScreen(g.px, g.py);
     showRoot(true);
-    ui.mask.classList.add("dim");
     ui.mask.classList.remove("solid");
     placeSpot({ left: pos.x - 30, top: pos.y - 30, width: 60, height: 60 }, 10);
+    placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
     ui.arrow.classList.remove("hidden");
     ui.arrow.style.left = pos.x + "px";
     ui.arrow.style.top = (pos.y - 40) + "px";
+    showDragArrow(
+      { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
+      { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
+    );
     state.lock = null;
   }
 
@@ -503,8 +701,8 @@
 
   function askPlaceWatch() {
     setStep("place-watch");
-    showDialog(LINES.ch14[1]);
     state.pack = "ch14-b";
+    showDialog(LINES.ch14[1]);
     state.waiting = () => {
       hideDialog();
       pointWatch();
@@ -514,11 +712,11 @@
 
   function afterWatchOpen() {
     setStep("qe");
-    showDialog(LINES.ch15[0]);
     state.pack = "ch15";
+    showDialog(LINES.ch15[0]);
     state.waiting = () => {
-      showDialog(LINES.ch16[0]);
       state.pack = "ch16";
+      showDialog(LINES.ch16[0]);
       state.waiting = () => {
         hideDialog();
         clearSpot();
@@ -533,11 +731,11 @@
     if (!sugarDone()) return;
     setStep("sugar-clear");
     showRoot(true);
-    showDialog(LINES.ch17[0]);
     state.pack = "ch17";
+    showDialog(LINES.ch17[0]);
     state.waiting = () => {
-      showDialog(LINES.ch18[0]);
       state.pack = "ch18";
+      showDialog(LINES.ch18[0]);
       state.waiting = () => finish();
     };
   }
@@ -562,8 +760,13 @@
     if (g.screen === "title" || g.screen === "opening") demo().showScreen("letter");
   }
 
+  function movingStep() {
+    return state.step === "find-clue" || state.step === "walk-watch" || state.step === "place-watch";
+  }
+
   function blocksPlay() {
     if (!state.active || state.done) return false;
+    if (movingStep() && (!state.pack || state.soft)) return false;
     if (state.pack || state.lock) return true;
     if (state.step === "ch1" || state.step === "envelope" || state.step === "ch2" || state.step === "ch4") return true;
     return false;
@@ -572,7 +775,7 @@
   function allowed(ev) {
     if (!state.lock) return true;
     const t = ev.target;
-    if (t.closest && t.closest("#tutor-skip")) return true;
+    if (t.closest && t.closest("#tutor-skip, #btn-fullscreen, #btn-show-dialog, [data-hide-dialog]")) return true;
     if (state.lock === "map-count") {
       return !!(t.closest && (t.closest('[data-status="sugar"]') || t.closest('.place-card[data-loc="sugar"]') || t.closest('.pin[data-loc="sugar"]') || t.closest("#tutor-dialog")));
     }
@@ -583,10 +786,11 @@
       return !!(t.closest && (t.closest("#btn-book") || (t.closest("#dialog button") && t.textContent.indexOf("翻開紀錄簿") >= 0)));
     }
     if (state.lock === "bag-pick") return !!(t.closest && t.closest('.tile[data-clue="' + state.clueId + '"]'));
+    if (state.lock === "bag-key") return true;
     if (state.lock === "to-people") return !!(t.closest && t.closest('#book [data-tab="people"]'));
     if (state.lock === "drop-key") return !!(t.closest && (t.closest("#book .chip") || t.closest("#book .slot")));
     if (state.lock === "to-soup") return !!(t.closest && t.closest('#book [data-tab="soup"]'));
-    if (state.lock === "drop-name") return !!(t.closest && (t.closest("#book .chip") || t.closest("#book .slot")));
+    if (state.lock === "drop-name") return !!(t.closest && (t.closest("#book .chip") || t.closest("#book .slot") || t.closest("#book [data-who]")));
     if (state.lock === "close-book") return !!(t.closest && t.closest("#book-close"));
     if (state.lock === "restore") return true;
     return false;
@@ -594,9 +798,30 @@
 
   function onPointer(ev) {
     if (!state.active || state.done) return;
-    if (ev.target.closest && ev.target.closest("#tutor-skip")) return;
-    if (state.pack || (ui.dialog && !ui.dialog.classList.contains("hidden") && state.step !== "map-pick")) {
-      if (ev.target.closest && ev.target.closest("#tutor-dialog, #tutor-mask, #tutor")) {
+    if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #btn-show-dialog, [data-hide-dialog]")) return;
+    if (state.lock === "restore" && state.step === "restore" && !state.pack) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      startCloseTalk();
+      return;
+    }
+    if (state.pack || (ui.dialog && !ui.dialog.classList.contains("hidden") && state.step !== "map-pick" && !movingStep())) {
+      if (ev.target.closest && ev.target.closest("#tutor-dialog")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        advanceDialog();
+        return;
+      }
+      if (state.soft && allowed(ev)) return;
+      if (ev.target.closest && ev.target.closest("#tutor-mask, #tutor")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        advanceDialog();
+      }
+      return;
+    }
+    if (state.pack && movingStep()) {
+      if (ev.target.closest && ev.target.closest("#tutor-dialog")) {
         ev.preventDefault();
         ev.stopPropagation();
         advanceDialog();
@@ -618,7 +843,11 @@
 
   function bind() {
     ui.skip.addEventListener("click", (ev) => { ev.stopPropagation(); skip(); });
-    ui.dialog.addEventListener("click", (ev) => { ev.stopPropagation(); advanceDialog(); });
+    ui.dialog.addEventListener("click", (ev) => {
+      if (ev.target.closest && ev.target.closest("[data-hide-dialog]")) return;
+      ev.stopPropagation();
+      advanceDialog();
+    });
     ui.card.addEventListener("click", openEnvelope);
     let dragY = null;
     ui.card.addEventListener("pointerdown", (ev) => { dragY = ev.clientY; });
@@ -629,7 +858,7 @@
     document.addEventListener("click", (ev) => {
       if (state.active && !state.done && state.step === "map-count") {
         const hit = ev.target.closest && (ev.target.closest('[data-status="sugar"]') || ev.target.closest('.place-card[data-loc="sugar"]') || ev.target.closest('.pin[data-loc="sugar"]') || ev.target.closest("#tutor-dialog"));
-        if (hit) {
+        if (hit && !(ev.target.closest && ev.target.closest("[data-hide-dialog]"))) {
           ev.preventDefault();
           ev.stopPropagation();
           startMapPick();
@@ -640,7 +869,8 @@
     }, true);
     document.addEventListener("pointerdown", (ev) => {
       if (!state.active || state.done) return;
-      if (state.lock && !allowed(ev) && !(ev.target.closest && ev.target.closest("#tutor-skip, #tutor-dialog"))) {
+      if (ev.target.closest && ev.target.closest("#tutor-skip, #tutor-dialog, #btn-fullscreen, #btn-show-dialog, [data-hide-dialog]")) return;
+      if (state.lock && !allowed(ev)) {
         ev.preventDefault();
         ev.stopPropagation();
       }
@@ -676,9 +906,14 @@
         beginOpening();
         return;
       }
-      if (state.pack && (ev.code === "Enter" || ev.code === "Space")) {
+      if (state.pack && (ev.code === "Enter" || ev.code === "Space") && !movingStep()) {
         ev.preventDefault();
         advanceDialog();
+        return;
+      }
+      if (state.step === "restore" && !state.pack && (ev.code === "Enter" || ev.code === "Space")) {
+        ev.preventDefault();
+        startCloseTalk();
         return;
       }
       if ((state.step === "qe" || state.step === "explore") && (ev.code === "KeyQ" || ev.code === "KeyE") && state.pack === "ch15") {
@@ -691,8 +926,14 @@
     if (!state.active || state.done) return;
     const g = game();
     if (!g) return;
-    if (state.step === "find-clue") pointClue();
-    if (state.step === "walk-watch") {
+    const overlayOpen = !!(g.book || g.screen === "map" || g.dialog);
+    if (overlayOpen || (state.step !== "find-clue" && state.step !== "walk-watch" && state.step !== "place-watch")) {
+      hideBox(ui.spotPlayer);
+    }
+    if (state.step === "find-clue" && !overlayOpen) pointClue();
+    if (state.step === "drop-key") guideKeywordDrop();
+    if (state.step === "drop-name" && !state.pack) guideNameDrop();
+    if (state.step === "walk-watch" && !overlayOpen) {
       pointWatch();
       if (atWatch()) askPlaceWatch();
     }
@@ -737,12 +978,13 @@
     },
     onBook: function (open, tab) {
       if (!state.active || state.done) return;
+      if (open) clearWorldGuide();
       if (open && state.step === "open-book") startBagGuide();
       if (!open && state.step === "close-book") startWatchGuide();
     },
     onBag: function (id) {
       if (!state.active || state.done) return;
-      if (state.step === "bag-pick" && id === state.clueId) afterBagPick();
+      if ((state.step === "bag-pick" || state.step === "bag") && id === state.clueId) afterBagPick();
     },
     onTab: function (tab) {
       if (!state.active || state.done) return;
@@ -751,11 +993,17 @@
     },
     onKeyword: function () {
       if (!state.active || state.done) return;
-      if (state.step === "drop-key") afterKeyword();
+      if (state.step === "drop-key" || state.step === "people") afterKeyword();
     },
     onName: function () {
       if (!state.active || state.done) return;
-      if (state.step === "drop-name") afterNameOrSkip();
+      if (state.step === "drop-name") {
+      if (relFilled()) afterNamesFilled();
+      else {
+        scrollStoryToRel();
+        guideNameDrop();
+      }
+      }
     },
     onWatch: function () {
       if (!state.active || state.done) return;

@@ -209,6 +209,11 @@
     const g = state.rels[rel.id];
     return !!g && g.every((name, i) => name === rel.gaps[i]);
   }
+  function relClueReady(rel) {
+    if (!rel) return false;
+    if (state.clues.has(rel.after)) return true;
+    return Array.isArray(rel.alsoAfter) && rel.alsoAfter.some((id) => state.clues.has(id));
+  }
   function paraOpen(p) {
     if (p.kind === "clue") {
       const c = clueById(p.clue);
@@ -607,6 +612,7 @@
     }
     const buttons = [{ label: "關閉", primary: true, act: closeDialog }];
     if (first) buttons.push({ label: "翻開紀錄簿", act: function () { closeDialog(); openBook("bag"); } });
+    opt.clueInspect = true;
     openDialog("", text, buttons, opt);
     if (window.BBNTutorial) window.BBNTutorial.onClue(c, first);
   }
@@ -668,10 +674,36 @@
       el.dlgBtns.appendChild(btn);
     }
     el.dialog.classList.remove("hidden");
+    el.dialog.classList.toggle("clue-inspect", !!opt.clueInspect);
+    document.body.classList.remove("dlg-collapsed");
+    syncDialogHide();
   }
   function closeDialog() {
     state.dialog = null;
     el.dialog.classList.add("hidden");
+    el.dialog.classList.remove("clue-inspect");
+    document.body.classList.remove("dlg-collapsed");
+    syncDialogHide();
+  }
+  function dialogOpen() {
+    const tutorDlg = document.getElementById("tutor-dialog");
+    const tutorOn = tutorDlg && !tutorDlg.classList.contains("hidden");
+    return !el.dialog.classList.contains("hidden") || tutorOn;
+  }
+  function syncDialogHide() {
+    const showBtn = document.getElementById("btn-show-dialog");
+    const collapsed = document.body.classList.contains("dlg-collapsed");
+    if (showBtn) showBtn.classList.toggle("hidden", !(collapsed && dialogOpen()));
+    el.dialog.classList.toggle("dlg-collapsed", collapsed && !el.dialog.classList.contains("hidden"));
+    const tutorDlg = document.getElementById("tutor-dialog");
+    if (tutorDlg) tutorDlg.classList.toggle("dlg-collapsed", collapsed && !tutorDlg.classList.contains("hidden"));
+    const tutorVisible = tutorDlg && !tutorDlg.classList.contains("hidden") && !tutorDlg.classList.contains("dlg-collapsed");
+    const gameVisible = !el.dialog.classList.contains("hidden") && !el.dialog.classList.contains("dlg-collapsed");
+    document.body.classList.toggle("dialog-open", !!(tutorVisible || gameVisible));
+  }
+  function setDialogCollapsed(on) {
+    document.body.classList.toggle("dlg-collapsed", !!on);
+    syncDialogHide();
   }
 
   function openBook(tab) {
@@ -1004,7 +1036,7 @@
     const open = paraOpen(p);
     if (p.kind === "rel") {
       const rel = RELS.find((r) => r.id === p.rel);
-      if (!state.clues.has(rel.after)) return lockedRow(n, p.head);
+      if (!relClueReady(rel)) return lockedRow(n, p.head);
       const gaps = relGaps(rel);
       const nFilled = gaps.filter(Boolean).length;
       let sentence = p.head ? `<b>${esc(p.head)}</b>` : "";
@@ -2420,6 +2452,21 @@
     });
     el.watchBtn.addEventListener("click", () => { if (!paused()) toggleWatch(); });
     if (el.fullscreenBtn) el.fullscreenBtn.addEventListener("click", toggleFullscreen);
+    document.addEventListener("click", (ev) => {
+      const hide = ev.target.closest && ev.target.closest("[data-hide-dialog]");
+      if (hide) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setDialogCollapsed(true);
+        return;
+      }
+      if (ev.target.closest && ev.target.closest("#btn-show-dialog")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setDialogCollapsed(false);
+      }
+    }, true);
+    window.BBNSyncDialogHide = syncDialogHide;
     if (el.dlgArrow) {
       el.dlgArrow.addEventListener("click", () => {
         const buttons = (state.dialog && state.dialog.buttons) || [];
