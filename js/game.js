@@ -472,10 +472,6 @@
   }
 
   function tryLeave() {
-    if (state.past) {
-      toast("先站回放置處，按空白鍵收回懷錶。");
-      return;
-    }
     showScreen("map");
   }
 
@@ -680,11 +676,13 @@
     syncDialogHide();
   }
   function closeDialog() {
+    const wasOpen = !!state.dialog || !el.dialog.classList.contains("hidden");
     state.dialog = null;
     el.dialog.classList.add("hidden");
     el.dialog.classList.remove("clue-inspect");
     document.body.classList.remove("dlg-collapsed");
     syncDialogHide();
+    if (wasOpen && window.BBNTutorial && window.BBNTutorial.onDialogClose) window.BBNTutorial.onDialogClose();
   }
   function dialogOpen() {
     const tutorDlg = document.getElementById("tutor-dialog");
@@ -701,6 +699,15 @@
     const tutorVisible = tutorDlg && !tutorDlg.classList.contains("hidden") && !tutorDlg.classList.contains("dlg-collapsed");
     const gameVisible = !el.dialog.classList.contains("hidden") && !el.dialog.classList.contains("dlg-collapsed");
     document.body.classList.toggle("dialog-open", !!(tutorVisible || gameVisible));
+    if (tutorDlg) {
+      const clueOpen = gameVisible && el.dialog.classList.contains("clue-inspect");
+      if (clueOpen && tutorVisible) {
+        const clueTop = el.dialog.getBoundingClientRect().top;
+        tutorDlg.style.bottom = Math.max(28, Math.round(window.innerHeight - clueTop + 12)) + "px";
+      } else {
+        tutorDlg.style.bottom = "";
+      }
+    }
   }
   function setDialogCollapsed(on) {
     document.body.classList.toggle("dlg-collapsed", !!on);
@@ -1103,7 +1110,7 @@
       const pin = "assets/ui/pins/pin_" + (idx + 1) + ".svg";
       return `<button type="button" class="pin${here ? " here" : ""}" data-go="${id}" style="left:${left};top:${top}"><span class="pin-label">${title}<span class="pin-status">線索 ${found} / ${list.length}</span></span><img class="pin-dot" src="${pin}" alt=""></button>`;
     }).join("");
-    const note = state.past ? `<p>先站回放置處，按空白鍵收回懷錶，才能去別的地方。</p>` : "";
+    const note = "";
     const img = isV2() ? `<img class="town-img" src="assets/ui/town.jpg" alt="">` : "";
     return `<div class="bookmap"><div class="mapscore">還原度 ${percent()}%</div><div class="bookmap-frame"><div class="town-fit">${img}${svg ? svg.outerHTML : ""}${pins}</div></div>${note}</div>`;
   }
@@ -1140,13 +1147,13 @@
     const lines = good
       ? [
           "你將線索、真相、證據全部交給師母",
-          "這些過往被埋藏的歷史被你還原了，\n師母與相關家屬將故事與真相給予政府，\n並要求政府實施轉型正義，\n政府決定建立紀念館紀念那些因此而喪命的人、\n也決定將真相與故事告訴大眾",
-          "達成結局：紀念館成立，轉型正義成功",
+          "這些過往被埋藏的歷史被你還原了，\n師母與相關家屬將故事與真相給予政府，\n並要求政府實施\n轉型正義，\n政府決定建立紀念館紀念那些因此而喪命的人、\n也決定將真相與故事告訴大眾",
+          "達成結局：紀念館成立，\n轉型正義成功",
         ]
       : [
           "你將部分線索、真相、證據交給師母",
-          "由於缺少部分關鍵訊息與真相，\n師母要求政府實施轉型正義被拒絕，\n只能回到死者墓地將這些訊息放到墓前慰問死者",
-          "達成結局：證據不足\n原本該實施的轉型正義區域，\n被政府改成商業區賺錢，\n轉型正義沒有達成",
+          "由於缺少部分關鍵訊息與真相，\n師母要求政府實施\n轉型正義被拒絕，\n只能回到死者墓地將這些訊息放到墓前慰問死者",
+          "達成結局：證據不足\n原本該實施的\n轉型正義區域，\n被政府改成商業區賺錢，\n轉型正義沒有達成",
         ];
     const stage = document.getElementById("end-cinema");
     const text = document.getElementById("end-cinema-text");
@@ -1158,7 +1165,7 @@
     actions.classList.add("hidden");
     text.classList.remove("on");
     const show = function () {
-      text.textContent = lines[i];
+      text.innerHTML = esc(lines[i]).replace(/轉型正義/g, '<span class="keep-phrase">轉型正義</span>');
       text.classList.remove("on");
       void text.offsetWidth;
       text.classList.add("on");
@@ -2464,7 +2471,6 @@
     document.getElementById("book-close").addEventListener("click", closeBook);
     document.getElementById("btn-leave").addEventListener("click", () => {
       if (state.dialog || state.coach) return;
-      if (state.past) { toast("先站回放置處，按空白鍵收回懷錶。"); return; }
       openBook("map");
     });
     el.watchBtn.addEventListener("click", () => { if (!paused()) toggleWatch(); });
@@ -2571,7 +2577,6 @@
       if (swallowClick) { swallowClick = false; return; }
       const go = ev.target.closest("[data-go]");
       if (go) {
-        if (state.past) { toast("先站回放置處，按空白鍵收回懷錶。"); return; }
         const id = go.dataset.go;
         closeBook();
         enterLoc(id);
@@ -2654,8 +2659,7 @@
       else if (ev.target && ev.target.tagName === "BUTTON") return;
       if (ev.code === "Space" && !paused()) toggleWatch();
       if (ev.code === "KeyM" && state.screen === "play" && !state.dialog && !state.coach) {
-        if (state.past) toast("先站回放置處，按空白鍵收回懷錶。");
-        else openBook("map");
+        openBook("map");
       }
       if (ev.code === "Enter") {
         if (state.coach) { dismissCoach(); return; }
