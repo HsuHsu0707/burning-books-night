@@ -188,17 +188,25 @@
       (hx - px * 8) + "," + (hy - py * 8) + '"/>';
   }
 
+  function portraitPack(pack) {
+    return pack === "ch2" || pack === "ch3" || pack === "ch4" || pack === "ch5"
+      || pack === "ch7" || pack === "ch7-1"
+      || pack === "ch14-a" || pack === "ch14-b"
+      || pack === "ch16" || pack === "ch17" || pack === "ch18";
+  }
+
   function showDialog(html, soft) {
     ui.dialog.classList.remove("hidden");
     ui.text.innerHTML = highlight(html);
     const opening = state.pack === "ch1";
-    ui.dialog.classList.toggle("no-portrait", opening);
+    ui.dialog.classList.toggle("no-portrait", !portraitPack(state.pack));
     state.soft = !!soft;
     if (soft) {
       ui.mask.classList.remove("solid");
     } else {
       ui.mask.classList.add("solid");
-      ui.mask.classList.toggle("clear", opening || state.pack === "ch2" || state.pack === "ch3");
+      ui.mask.classList.toggle("clear", opening);
+      ui.mask.classList.toggle("letter-dim", state.pack === "ch2" || state.pack === "ch3");
     }
     document.body.classList.remove("dlg-collapsed");
     syncHide();
@@ -206,7 +214,7 @@
   function hideDialog() {
     ui.dialog.classList.add("hidden");
     ui.dialog.classList.remove("no-portrait", "dlg-collapsed");
-    ui.mask.classList.remove("solid", "clear");
+    ui.mask.classList.remove("solid", "clear", "letter-dim");
     state.soft = false;
     syncHide();
   }
@@ -340,8 +348,8 @@
     const status = document.querySelector('#screen-map .pin-status[data-status="sugar"]');
     placeSpot(rectOf(card) || rectOf(status), 10);
     state.lock = "map-count";
-    showDialog(LINES.ch6[0], true);
     state.pack = "ch6-count";
+    showDialog(LINES.ch6[0], true);
     state.waiting = startMapPick;
   }
 
@@ -353,8 +361,8 @@
     placeSpot(rectOf(card) || rectOf(pin), 10);
     if (pin) placeSpotB(rectOf(pin), 8);
     state.lock = "map-pick";
-    showDialog(LINES.ch6[1], true);
     state.pack = "ch6-pick";
+    showDialog(LINES.ch6[1], true);
     state.waiting = () => {
       hideDialog();
       const nextCard = document.querySelector('#screen-map .place-card[data-loc="sugar"]');
@@ -372,8 +380,8 @@
     setStep("find-clue");
     showRoot(true);
     pointClue();
-    showDialog(LINES.ch7b[0], true);
     state.pack = "ch7-1";
+    showDialog(LINES.ch7b[0], true);
     state.waiting = () => {
       hideDialog();
       pointClue();
@@ -440,8 +448,8 @@
     const tile = bagTile();
     placeSpot(rectOf(tile), 8);
     state.lock = "bag-pick";
-    showDialog(LINES.ch9[0], true);
     state.pack = "ch9-open";
+    showDialog(LINES.ch9[0], true);
     state.waiting = () => {
       setStep("bag-pick");
       hideDialog();
@@ -459,8 +467,8 @@
     showRoot(true);
     placeSpot(rectOf(keywordNode()), 8);
     state.lock = "bag-key";
-    showDialog(LINES.ch9[1], true);
     state.pack = "ch9-key";
+    showDialog(LINES.ch9[1], true);
     state.waiting = () => {
       hideDialog();
       setStep("to-people");
@@ -490,12 +498,12 @@
     const started = keywordTargets();
     if (started.card) started.card.scrollIntoView({ block: "nearest", inline: "nearest" });
     guideKeywordDrop();
-    showDialog(LINES.ch10[0], true);
     state.pack = "ch10-a";
+    showDialog(LINES.ch10[0], true);
     state.waiting = () => {
       guideKeywordDrop();
-      showDialog(LINES.ch10[1], true);
       state.pack = "ch10-b";
+      showDialog(LINES.ch10[1], true);
       state.waiting = () => {
         hideDialog();
         guideKeywordDrop();
@@ -533,8 +541,8 @@
   function startSoupGuide() {
     setStep("soup");
     showAllStory();
-    showDialog(LINES.ch11[0]);
     state.pack = "ch11";
+    showDialog(LINES.ch11[0]);
     state.waiting = () => {
       showAllStory();
       startNameGuide();
@@ -556,8 +564,8 @@
     showAllStory();
     scrollStoryToRel();
     guideNameDrop();
-    showDialog(LINES.ch12[0], true);
     state.pack = "ch12";
+    showDialog(LINES.ch12[0], true);
     state.waiting = () => {
       hideDialog();
       guideNameDrop();
@@ -607,8 +615,8 @@
     hideBox(ui.spotB);
     const dial = document.querySelector("#book .donutpane, #book .v2dial, #book .bookbar");
     placeSpot(rectOf(dial), 8);
-    showDialog(LINES.ch12b[0], true);
     state.pack = "ch12-1";
+    showDialog(LINES.ch12b[0], true);
     state.lock = "restore";
     state.waiting = () => {
       hideDialog();
@@ -623,8 +631,8 @@
     if (tab) tab.click();
     const web = document.querySelector("#book .web, #book .relmap");
     placeSpot(rectOf(web), 8);
-    showDialog(LINES.ch12c[0], true);
     state.pack = "ch12-2";
+    showDialog(LINES.ch12c[0], true);
     state.lock = "restore";
     state.waiting = () => {
       hideDialog();
@@ -641,8 +649,8 @@
   }
 
   function startCloseTalk() {
-    showDialog(LINES.ch13[0]);
     state.pack = "ch13";
+    showDialog(LINES.ch13[0]);
     state.waiting = () => {
       setStep("close-book");
       hideDialog();
@@ -655,8 +663,8 @@
   function startWatchGuide() {
     setStep("watch-talk");
     showRoot(true);
-    showDialog(LINES.ch14[0]);
     state.pack = "ch14-a";
+    showDialog(LINES.ch14[0]);
     state.waiting = () => {
       setStep("walk-watch");
       hideDialog();
@@ -693,8 +701,8 @@
 
   function askPlaceWatch() {
     setStep("place-watch");
-    showDialog(LINES.ch14[1]);
     state.pack = "ch14-b";
+    showDialog(LINES.ch14[1]);
     state.waiting = () => {
       hideDialog();
       pointWatch();
@@ -704,11 +712,11 @@
 
   function afterWatchOpen() {
     setStep("qe");
-    showDialog(LINES.ch15[0]);
     state.pack = "ch15";
+    showDialog(LINES.ch15[0]);
     state.waiting = () => {
-      showDialog(LINES.ch16[0]);
       state.pack = "ch16";
+      showDialog(LINES.ch16[0]);
       state.waiting = () => {
         hideDialog();
         clearSpot();
@@ -723,11 +731,11 @@
     if (!sugarDone()) return;
     setStep("sugar-clear");
     showRoot(true);
-    showDialog(LINES.ch17[0]);
     state.pack = "ch17";
+    showDialog(LINES.ch17[0]);
     state.waiting = () => {
-      showDialog(LINES.ch18[0]);
       state.pack = "ch18";
+      showDialog(LINES.ch18[0]);
       state.waiting = () => finish();
     };
   }

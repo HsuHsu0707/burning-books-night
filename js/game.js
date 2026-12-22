@@ -697,6 +697,9 @@
     el.dialog.classList.toggle("dlg-collapsed", collapsed && !el.dialog.classList.contains("hidden"));
     const tutorDlg = document.getElementById("tutor-dialog");
     if (tutorDlg) tutorDlg.classList.toggle("dlg-collapsed", collapsed && !tutorDlg.classList.contains("hidden"));
+    const tutorVisible = tutorDlg && !tutorDlg.classList.contains("hidden") && !tutorDlg.classList.contains("dlg-collapsed");
+    const gameVisible = !el.dialog.classList.contains("hidden") && !el.dialog.classList.contains("dlg-collapsed");
+    document.body.classList.toggle("dialog-open", !!(tutorVisible || gameVisible));
   }
   function setDialogCollapsed(on) {
     document.body.classList.toggle("dlg-collapsed", !!on);
