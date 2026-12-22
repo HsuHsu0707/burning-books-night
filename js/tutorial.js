@@ -402,8 +402,17 @@
     state.lock = null;
   }
 
+  function clearWorldGuide() {
+    hideBox(ui.spotPlayer);
+    hideBox(ui.arrow);
+    hideBox(ui.drag);
+  }
+
   function afterPickup() {
     setStep("after-clue");
+    clearWorldGuide();
+    hideBox(ui.spot);
+    ui.root.classList.remove("spot-cut");
     setTimeout(() => {
       say("ch8", () => {
         setStep("open-book");
@@ -909,10 +918,14 @@
     if (!state.active || state.done) return;
     const g = game();
     if (!g) return;
-    if (state.step === "find-clue") pointClue();
+    const overlayOpen = !!(g.book || g.screen === "map" || g.dialog);
+    if (overlayOpen || (state.step !== "find-clue" && state.step !== "walk-watch" && state.step !== "place-watch")) {
+      hideBox(ui.spotPlayer);
+    }
+    if (state.step === "find-clue" && !overlayOpen) pointClue();
     if (state.step === "drop-key") guideKeywordDrop();
     if (state.step === "drop-name" && !state.pack) guideNameDrop();
-    if (state.step === "walk-watch") {
+    if (state.step === "walk-watch" && !overlayOpen) {
       pointWatch();
       if (atWatch()) askPlaceWatch();
     }
@@ -957,6 +970,7 @@
     },
     onBook: function (open, tab) {
       if (!state.active || state.done) return;
+      if (open) clearWorldGuide();
       if (open && state.step === "open-book") startBagGuide();
       if (!open && state.step === "close-book") startWatchGuide();
     },
