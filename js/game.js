@@ -2434,6 +2434,7 @@
     el.continueBtn.addEventListener("click", () => showScreen("map"));
     el.resetBtn.addEventListener("click", () => {
       localStorage.removeItem(KEY);
+      localStorage.removeItem("shaoshu-tutorial-v1");
       location.href = location.pathname;
     });
     document.getElementById("end-map").addEventListener("click", () => showScreen("map"));
@@ -2466,6 +2467,7 @@
     });
     document.getElementById("btn-restart").addEventListener("click", () => {
       localStorage.removeItem(KEY);
+      localStorage.removeItem("shaoshu-tutorial-v1");
       location.href = location.pathname;
     });
     document.getElementById("book-close").addEventListener("click", closeBook);
