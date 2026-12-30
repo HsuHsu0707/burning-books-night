@@ -198,6 +198,16 @@
     if (window.BBNTutorial && window.BBNTutorial.blocksPlay && window.BBNTutorial.blocksPlay()) return true;
     return state.screen !== "play" || state.book || state.dialog || state.coach || !!state.trans;
   }
+  function modalLocked() {
+    if (state.dialog || state.coach) return true;
+    if (window.BBNTutorial && window.BBNTutorial.blocksPlay && window.BBNTutorial.blocksPlay()) return true;
+    return false;
+  }
+  function hudAllowed(id) {
+    if (window.BBNTutorial && window.BBNTutorial.allowHud) return window.BBNTutorial.allowHud(id);
+    if (state.dialog || state.coach) return false;
+    return true;
+  }
   function clueById(id) { return CLUES.find((c) => c.id === id); }
   function personOf(name) { return PEOPLE.find((p) => p.name === name); }
   function slotKey(person, field) { return person + ":" + field; }
@@ -556,6 +566,8 @@
   }
   function interact(e) {
     if (!e) return;
+    if (paused() && !state.dialog) return;
+    if (state.dialog) return;
     if (e.kind === "letter") { showScreen("letter"); return; }
     if (e.kind === "note" || e.kind === "mark") {
       openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.tag || "【木箱】", color: e.color || "#6D4C41", colorBody: "#241c16" });
@@ -672,15 +684,16 @@
     }
     el.dialog.classList.remove("hidden");
     el.dialog.classList.toggle("clue-inspect", !!opt.clueInspect);
-    document.body.classList.remove("dlg-collapsed");
+    document.body.classList.toggle("clue-inspect-open", !!opt.clueInspect);
     syncDialogHide();
   }
   function closeDialog() {
     const wasOpen = !!state.dialog || !el.dialog.classList.contains("hidden");
     state.dialog = null;
     el.dialog.classList.add("hidden");
-    el.dialog.classList.remove("clue-inspect");
-    document.body.classList.remove("dlg-collapsed");
+    el.dialog.classList.remove("clue-inspect", "clue-pending");
+    el.dialog.style.bottom = "";
+    document.body.classList.remove("clue-inspect-open", "clue-with-dialog");
     syncDialogHide();
     if (wasOpen && window.BBNTutorial && window.BBNTutorial.onDialogClose) window.BBNTutorial.onDialogClose();
   }
@@ -690,28 +703,55 @@
     return !el.dialog.classList.contains("hidden") || tutorOn;
   }
   function syncDialogHide() {
-    const showBtn = document.getElementById("btn-show-dialog");
-    const collapsed = document.body.classList.contains("dlg-collapsed");
-    if (showBtn) showBtn.classList.toggle("hidden", !(collapsed && dialogOpen()));
-    el.dialog.classList.toggle("dlg-collapsed", collapsed && !el.dialog.classList.contains("hidden"));
     const tutorDlg = document.getElementById("tutor-dialog");
-    if (tutorDlg) tutorDlg.classList.toggle("dlg-collapsed", collapsed && !tutorDlg.classList.contains("hidden"));
-    const tutorVisible = tutorDlg && !tutorDlg.classList.contains("hidden") && !tutorDlg.classList.contains("dlg-collapsed");
-    const gameVisible = !el.dialog.classList.contains("hidden") && !el.dialog.classList.contains("dlg-collapsed");
+    const tutorVisible = !!(tutorDlg && !tutorDlg.classList.contains("hidden"));
+    const gameVisible = !el.dialog.classList.contains("hidden");
     document.body.classList.toggle("dialog-open", !!(tutorVisible || gameVisible));
-    if (tutorDlg) {
-      const clueOpen = gameVisible && el.dialog.classList.contains("clue-inspect") && !el.dialog.classList.contains("clue-pending");
-      if (clueOpen && tutorVisible) {
-        const clueTop = el.dialog.getBoundingClientRect().top;
-        tutorDlg.style.bottom = Math.max(28, Math.round(window.innerHeight - clueTop + 12)) + "px";
-      } else {
-        tutorDlg.style.bottom = "";
-      }
+    const clueOpen = gameVisible && el.dialog.classList.contains("clue-inspect");
+    const stacked = !!(clueOpen && tutorVisible);
+    document.body.classList.toggle("clue-with-dialog", stacked);
+    if (tutorDlg) tutorDlg.style.bottom = "";
+    if (stacked) {
+      const place = function () {
+        const dlgBox = tutorDlg.getBoundingClientRect();
+        const portrait = tutorDlg.querySelector(".dlg-portrait");
+        let portraitLift = 0;
+        if (portrait && getComputedStyle(portrait).display !== "none") {
+          const pr = portrait.getBoundingClientRect();
+          portraitLift = Math.max(0, Math.round(dlgBox.top - pr.top));
+        }
+        const gap = 14;
+        const lift = Math.max(28, Math.round(window.innerHeight - dlgBox.top + portraitLift + gap));
+        el.dialog.style.bottom = lift + "px";
+      };
+      place();
+      requestAnimationFrame(place);
+    } else {
+      el.dialog.style.bottom = "";
     }
+    syncBookInset(tutorVisible);
   }
-  function setDialogCollapsed(on) {
-    document.body.classList.toggle("dlg-collapsed", !!on);
-    syncDialogHide();
+  function syncBookInset(tutorVisible) {
+    const bookOpen = document.body.classList.contains("book-open");
+    if (bookOpen && tutorVisible) {
+      const tutorDlg = document.getElementById("tutor-dialog");
+      const apply = function () {
+        const box = tutorDlg.getBoundingClientRect();
+        const gap = Math.max(118, Math.round(window.innerHeight - box.top + 12));
+        document.documentElement.style.setProperty("--tutor-book-gap", gap + "px");
+      };
+      apply();
+      requestAnimationFrame(apply);
+    } else {
+      document.documentElement.style.removeProperty("--tutor-book-gap");
+    }
+    const book = document.getElementById("book");
+    if (book && bookOpen) {
+      const short = book.getBoundingClientRect().height < 780;
+      document.body.classList.toggle("book-short", short);
+    } else {
+      document.body.classList.remove("book-short");
+    }
   }
 
   function openBook(tab) {
@@ -720,12 +760,14 @@
     el.book.classList.remove("hidden");
     document.body.classList.add("book-open");
     renderBook();
+    syncDialogHide();
     if (window.BBNTutorial) window.BBNTutorial.onBook(true, state.tab);
   }
   function closeBook() {
     state.book = false;
     el.book.classList.add("hidden");
-    document.body.classList.remove("book-open");
+    document.body.classList.remove("book-open", "book-short");
+    syncDialogHide();
     if (window.BBNTutorial) window.BBNTutorial.onBook(false, state.tab);
   }
   function toggleBook() {
@@ -1347,7 +1389,8 @@
   }
 
   function update(dt) {
-    if (state.past && state.screen === "play" && !state.book && !state.dialog && !state.coach) {
+    const qeOk = !window.BBNTutorial || !window.BBNTutorial.allowQE || window.BBNTutorial.allowQE();
+    if (qeOk && state.past && state.screen === "play" && !state.book && !state.dialog && !state.coach) {
       if (down.has("KeyQ")) state.split -= dt * 1.15;
       if (down.has("KeyE")) state.split += dt * 1.15;
       state.split = wrapAng(state.split);
@@ -1400,6 +1443,7 @@
     const h = canvas.clientHeight || window.innerHeight;
     canvas.width = Math.max(1, Math.floor(w * dpr));
     canvas.height = Math.max(1, Math.floor(h * dpr));
+    syncDialogHide();
   }
   function viewSize() {
     return { w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight };
@@ -2440,11 +2484,13 @@
     document.getElementById("end-map").addEventListener("click", () => showScreen("map"));
     document.getElementById("end-title").addEventListener("click", () => showScreen("title"));
     document.getElementById("btn-book").addEventListener("click", () => {
+      if (!hudAllowed("btn-book")) return;
       if (state.book) closeBook();
       else openBook("bag");
     });
     if (el.renderBtn) {
       el.renderBtn.addEventListener("click", (ev) => {
+        if (!hudAllowed("btn-render")) return;
         const pick = ev.target && ev.target.dataset && ev.target.dataset.mode;
         if (pick === "art" || pick === "graybox") setRenderMode(pick);
         else toggleRenderMode();
@@ -2470,27 +2516,20 @@
       localStorage.removeItem("shaoshu-tutorial-v1");
       location.href = location.pathname;
     });
-    document.getElementById("book-close").addEventListener("click", closeBook);
+    document.getElementById("book-close").addEventListener("click", () => {
+      if (window.BBNTutorial && window.BBNTutorial.allowHud && !window.BBNTutorial.allowHud("book-close")) return;
+      closeBook();
+    });
     document.getElementById("btn-leave").addEventListener("click", () => {
+      if (!hudAllowed("btn-leave")) return;
       if (state.dialog || state.coach) return;
       openBook("map");
     });
-    el.watchBtn.addEventListener("click", () => { if (!paused()) toggleWatch(); });
+    el.watchBtn.addEventListener("click", () => {
+      if (!hudAllowed("btn-watch")) return;
+      if (!paused()) toggleWatch();
+    });
     if (el.fullscreenBtn) el.fullscreenBtn.addEventListener("click", toggleFullscreen);
-    document.addEventListener("click", (ev) => {
-      const hide = ev.target.closest && ev.target.closest("[data-hide-dialog]");
-      if (hide) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        setDialogCollapsed(true);
-        return;
-      }
-      if (ev.target.closest && ev.target.closest("#btn-show-dialog")) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        setDialogCollapsed(false);
-      }
-    }, true);
     window.BBNSyncDialogHide = syncDialogHide;
     if (el.dlgArrow) {
       el.dlgArrow.addEventListener("click", () => {
@@ -2613,7 +2652,7 @@
       });
     }
     canvas.addEventListener("click", (ev) => {
-      if (paused()) return;
+      if (paused() || modalLocked()) return;
       const p = worldFromEvent(ev);
       const hit = entityAt(p.x, p.y, 46);
       if (hit && Math.hypot(hit.x - state.px, hit.y - state.py) <= REACH) {
@@ -2630,18 +2669,22 @@
         const tag = ev.target && ev.target.tagName;
         if (tag !== "INPUT" && tag !== "TEXTAREA") {
           ev.preventDefault();
-          toggleRenderMode();
+          if (!modalLocked() && hudAllowed("btn-render")) toggleRenderMode();
         }
         return;
       }
       if (state.screen === "play" && !state.dialog && !state.coach && ev.code === "Tab") {
         ev.preventDefault();
+        if (modalLocked() && !(window.BBNTutorial && window.BBNTutorial.allowHud && window.BBNTutorial.allowHud("btn-book"))) return;
         toggleBook();
         return;
       }
       if (ev.code === "Escape") {
         if (el.submit && !el.submit.classList.contains("hidden")) { el.submit.classList.add("hidden"); return; }
-        if (state.book) closeBook();
+        if (state.book) {
+          if (window.BBNTutorial && window.BBNTutorial.allowHud && window.BBNTutorial.state && window.BBNTutorial.state.active && !window.BBNTutorial.state.done && !window.BBNTutorial.allowHud("book-close")) return;
+          closeBook();
+        }
         if (window.BBNTutorial && window.BBNTutorial.holdClue && window.BBNTutorial.holdClue()) return;
         else if (state.dialog) closeDialog();
         else if (state.screen === "help") showScreen(state.loc ? "play" : "title");
@@ -2653,6 +2696,7 @@
         if (window.BBNTutorial && window.BBNTutorial.holdClue && window.BBNTutorial.holdClue()) return;
         if (state.dialog) { closeDialog(); return; }
         if ((state.screen === "letter" || state.screen === "help") && state.loc) { showScreen("play"); return; }
+        if (paused() || modalLocked()) return;
         if (state.screen === "play" && !state.book && !state.coach) {
           const n = nearest();
           if (n) interact(n);
@@ -2663,6 +2707,7 @@
       else if (ev.target && ev.target.tagName === "BUTTON") return;
       if (ev.code === "Space" && !paused()) toggleWatch();
       if (ev.code === "KeyM" && state.screen === "play" && !state.dialog && !state.coach) {
+        if (modalLocked() || !hudAllowed("btn-leave")) return;
         openBook("map");
       }
       if (ev.code === "Enter") {

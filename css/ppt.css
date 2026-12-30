@@ -634,7 +634,7 @@ body[data-screen="map"] #tutor-spot-player {
 }
 #tutor-drag {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  pointer-events: none; z-index: 3; overflow: visible;
+  pointer-events: none; z-index: 3; overflow: hidden;
 }
 #tutor-drag .tutor-drag-line {
   fill: none; stroke: #ffce71; stroke-width: 4;
@@ -722,7 +722,7 @@ body.v2 #dialog { z-index: 200; }
 #tutor-dialog {
   position: fixed;
   bottom: 28px;
-  z-index: 200;
+  z-index: 220;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -811,38 +811,6 @@ body.v2 #btn-fullscreen {
   left: 12px;
   right: auto;
 }
-#btn-show-dialog {
-  position: fixed;
-  right: 22px;
-  bottom: 86px;
-  z-index: 121;
-  pointer-events: auto;
-  background: rgba(28, 12, 8, 0.82);
-  color: #e7d3aa;
-  border: 1px solid rgba(201, 154, 78, 0.7);
-  padding: 6px 12px;
-  letter-spacing: 0.12em;
-  font-size: 13px;
-}
-.dlg-hide {
-  position: absolute;
-  top: 10px;
-  right: 18px;
-  z-index: 5;
-  pointer-events: auto;
-  background: rgba(42, 16, 12, 0.78);
-  color: #f3e0b0;
-  border: 1px solid rgba(168, 112, 48, 0.7);
-  padding: 3px 10px;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  line-height: 1.4;
-}
-#dialog.dlg-collapsed,
-#tutor-dialog.dlg-collapsed {
-  visibility: hidden;
-  pointer-events: none;
-}
 #dialog.clue-inspect {
   top: auto;
   bottom: 54px;
@@ -853,7 +821,6 @@ body.tutor-on #dialog.clue-inspect {
   top: auto;
   bottom: 54px;
 }
-#dialog.clue-inspect .dlg-hide { display: none !important; }
 body.clue-inspect-open #toast,
 body:has(#dialog.clue-inspect:not(.hidden)) #toast {
   top: 12px;
@@ -866,8 +833,8 @@ body.dialog-open .hintbar {
   transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 .hintbar { transition: opacity 0.2s ease, visibility 0.2s ease; }
-body.tutor-on.book-open #book.ledger {
-  bottom: 118px;
+body.tutor-on.book-open.dialog-open #book.ledger {
+  bottom: var(--tutor-book-gap, 132px);
 }
 body.book-open #dialog,
 body.book-open #tutor-dialog,
@@ -890,10 +857,40 @@ body.tutor-on.book-open #tutor-text {
   font-size: 18px;
   line-height: 1.45;
 }
-body.tutor-on.book-open #tutor-dialog .dlg-hide {
-  top: 8px;
-  right: 14px;
+body.dialog-open:not([data-tutor="open-book"]) #hud button,
+body.dialog-open:not([data-tutor="open-book"]) #btn-watch,
+body.clue-inspect-open:not([data-tutor="open-book"]) #hud button,
+body.clue-inspect-open:not([data-tutor="open-book"]) #btn-watch {
+  pointer-events: none;
 }
+body.clue-with-dialog #tutor-dialog {
+  z-index: 230;
+}
+body.clue-with-dialog #dialog.clue-inspect,
+body.v2.clue-with-dialog #dialog.clue-inspect {
+  z-index: 210;
+}
+body.clue-with-dialog #tutor-dialog .dlg-portrait {
+  height: 132px;
+}
+body.clue-with-dialog #dialog.clue-inspect .clue-photo {
+  width: 112px;
+  height: 112px;
+}
+body.book-short #book.ledger .pcard.v2card { padding: 6px 8px 6px; gap: 3px; min-height: 0; }
+body.book-short #book.ledger .pcard.v2card .goldface { width: 42px; height: 42px; }
+body.book-short #book.ledger .pcard.v2card h3 { font-size: 16px; }
+body.book-short #book.ledger .pcard.v2card .bio { -webkit-line-clamp: 1; font-size: 11px; }
+body.book-short #book.ledger .pcard.v2card .pslots { gap: 2px; }
+body.book-short #book.ledger .pcard.v2card .slotline { font-size: 12px; }
+body.book-short #book.ledger .pcard.v2card .slot,
+body.book-short #book.ledger .pcard.v2card .filled {
+  min-height: 20px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+body.book-short #book.ledger .v2sheet .people-grid { gap: 6px; }
+body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 
 @media (max-width: 980px) {
   body.v2 .map-layout { grid-template-columns: 1fr; }
@@ -908,8 +905,8 @@ body.tutor-on.book-open #tutor-dialog .dlg-hide {
   #dialog.clue-inspect, body.tutor-on #dialog.clue-inspect { top: auto; bottom: 54px; }
 }
 
-/* 圖三：教學線索剛找到時，先壓暗線索框，讓注意力落在下方的教學對話框 */
-body.v2 #dialog.clue-inspect.clue-pending { z-index: 55; pointer-events: none; }
+/* 教學線索剛找到時，先壓暗線索框，讓注意力落在下方的教學對話框 */
+body.v2 #dialog.clue-inspect.clue-pending { z-index: 210; pointer-events: none; }
 body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
 #dialog.clue-inspect.clue-pending::after {
   content: ""; position: absolute; inset: 0; border-radius: 10px; z-index: 5;
@@ -922,7 +919,7 @@ body.v2.tutor-on.book-open.dialog-open::before {
   position: fixed;
   left: 20px;
   right: 20px;
-  top: calc(100% - 126px);
+  top: calc(100% - var(--tutor-book-gap, 132px));
   bottom: 0;
   background: #1c0b08 url("../assets/ui/leather.jpg") center bottom / cover;
   z-index: 20;
