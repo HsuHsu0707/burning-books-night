@@ -14,6 +14,7 @@ body.v2 .ppt-stage {
 }
 body.v2 .ppt-chrome {
   position: absolute; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none;
   object-fit: fill; object-position: center;
 }
 body.v2 .ppt-chrome-clocks { display: none; }
