@@ -15,7 +15,6 @@
 <body class="v2" data-screen="title">
   <script>try{if(localStorage.getItem("shaoshu-skin")==="graybox"){document.body.classList.remove("v2");document.body.classList.add("v1");}}catch(e){}</script>
   <button type="button" class="ppt-btn secondary" id="btn-fullscreen" aria-pressed="false">全螢幕</button>
-  <button type="button" id="btn-show-dialog" class="hidden">顯示對話</button>
 
   <div class="ppt-stage" aria-hidden="true">
     <img class="ppt-chrome ppt-chrome-clocks" src="assets/ui/ornaments/chrome.svg" alt="">
@@ -285,7 +284,6 @@
   <div id="dialog" class="hidden" role="dialog">
     <img class="dlg-portrait" id="dlg-portrait" src="assets/ui/dialog/detective_portrait.png" alt="偵探" hidden>
     <div class="dlg-panel">
-      <button type="button" class="dlg-hide" data-hide-dialog>隱藏對話</button>
       <div class="who" id="dlg-who"></div>
       <p id="dlg-text"></p>
       <div id="dlg-buttons"></div>
@@ -321,7 +319,6 @@
   <div id="tutor-dialog" class="hidden">
     <img id="tutor-face" class="dlg-portrait" src="assets/ui/dialog/detective_portrait.png" alt="偵探">
     <div class="dlg-panel tutor-copy">
-      <button type="button" class="dlg-hide" data-hide-dialog>隱藏對話</button>
       <p id="tutor-who" class="who">偵探</p>
       <p id="tutor-text"></p>
       <span class="dlg-arrow" aria-hidden="true"></span>

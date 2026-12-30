@@ -121,14 +121,42 @@
     state.lock = null;
   }
 
+  function clampBookSpot(box) {
+    const book = document.getElementById("book");
+    if (!book || book.classList.contains("hidden") || !document.body.classList.contains("book-open")) return box;
+    const br = book.getBoundingClientRect();
+    let left = Math.max(box.left, br.left + 4);
+    let top = Math.max(box.top, br.top + 4);
+    let right = Math.min(box.left + box.width, br.right - 4);
+    let bottom = Math.min(box.top + box.height, br.bottom - 4);
+    const submit = document.getElementById("btn-submit");
+    if (submit) {
+      const sr = submit.getBoundingClientRect();
+      const overlapsX = right > sr.left && left < sr.right;
+      if (overlapsX && bottom > sr.top - 8) bottom = Math.min(bottom, sr.top - 8);
+    }
+    return {
+      left: left,
+      top: top,
+      width: Math.max(2, right - left),
+      height: Math.max(2, bottom - top),
+    };
+  }
+
   function boxStyle(node, rect, pad) {
     if (!node || !rect) { hideBox(node); return; }
     const p = pad == null ? 10 : pad;
+    const box = clampBookSpot({
+      left: rect.left - p,
+      top: rect.top - p,
+      width: rect.width + p * 2,
+      height: rect.height + p * 2,
+    });
     node.classList.remove("hidden");
-    node.style.left = (rect.left - p) + "px";
-    node.style.top = (rect.top - p) + "px";
-    node.style.width = (rect.width + p * 2) + "px";
-    node.style.height = (rect.height + p * 2) + "px";
+    node.style.left = box.left + "px";
+    node.style.top = box.top + "px";
+    node.style.width = box.width + "px";
+    node.style.height = box.height + "px";
   }
 
   function rectsOverlap(a, b) {
@@ -177,10 +205,23 @@
 
   function showDragArrow(fromRect, toRect) {
     if (!fromRect || !toRect || !ui.drag) { hideBox(ui.drag); return; }
-    const x1 = fromRect.left + fromRect.width / 2;
-    const y1 = fromRect.top + fromRect.height / 2;
-    const x2 = toRect.left + toRect.width / 2;
-    const y2 = toRect.top + toRect.height / 2;
+    let x1 = fromRect.left + fromRect.width / 2;
+    let y1 = fromRect.top + fromRect.height / 2;
+    let x2 = toRect.left + toRect.width / 2;
+    let y2 = toRect.top + toRect.height / 2;
+    const book = document.getElementById("book");
+    if (book && document.body.classList.contains("book-open") && !book.classList.contains("hidden")) {
+      const br = book.getBoundingClientRect();
+      const pad = 10;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      x1 = clamp(x1, br.left + pad, br.right - pad);
+      y1 = clamp(y1, br.top + pad, br.bottom - pad);
+      x2 = clamp(x2, br.left + pad, br.right - pad);
+      y2 = clamp(y2, br.top + pad, br.bottom - pad);
+      ui.drag.style.clipPath = "inset(" + Math.max(0, br.top) + "px " + Math.max(0, window.innerWidth - br.right) + "px " + Math.max(0, window.innerHeight - br.bottom) + "px " + Math.max(0, br.left) + "px)";
+    } else {
+      ui.drag.style.clipPath = "";
+    }
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.hypot(dx, dy) || 1;
@@ -222,12 +263,11 @@
       ui.mask.classList.toggle("clear", opening);
       ui.mask.classList.toggle("letter-dim", state.pack === "ch2" || state.pack === "ch3");
     }
-    document.body.classList.remove("dlg-collapsed");
     syncHide();
   }
   function hideDialog() {
     ui.dialog.classList.add("hidden");
-    ui.dialog.classList.remove("no-portrait", "dlg-collapsed");
+    ui.dialog.classList.remove("no-portrait");
     ui.mask.classList.remove("solid", "clear", "letter-dim", "qe-clear");
     state.soft = false;
     syncHide();
@@ -610,6 +650,10 @@
     showAllStory();
     scrollStoryToRel();
     guideNameDrop();
+    requestAnimationFrame(() => {
+      scrollStoryToRel();
+      guideNameDrop();
+    });
     state.pack = "ch12";
     showDialog(LINES.ch12[0], true);
     state.waiting = () => {
@@ -636,6 +680,7 @@
   function guideNameDrop() {
     if (state.step !== "drop-name") setStep("drop-name");
     showAllStory();
+    scrollStoryToRel();
     const t = nameTargets();
     const poolRect = rectOf(t.pool);
     const slotRect = rectOf(t.slot);
@@ -670,16 +715,21 @@
     };
   }
 
+  function guideRelLine() {
+    const tab = document.querySelector('#book [data-tab="people"]');
+    if (tab && !tab.classList.contains("active")) tab.click();
+    const web = document.querySelector("#book .web, #book .relmap");
+    placeSpot(rectOf(web), 8);
+  }
+
   function showRelLineTalk() {
     setStep("rel-line");
     showRoot(true);
-    const tab = document.querySelector('#book [data-tab="people"]');
-    if (tab) tab.click();
-    const web = document.querySelector("#book .web, #book .relmap");
-    placeSpot(rectOf(web), 8);
     state.pack = "ch12-2";
     showDialog(LINES.ch12c[0], true);
     state.lock = "restore";
+    guideRelLine();
+    requestAnimationFrame(guideRelLine);
     state.waiting = () => {
       hideDialog();
       startRestoreHighlight();
@@ -817,17 +867,42 @@
   function blocksPlay() {
     if (!state.active || state.done) return false;
     if (movingStep() && (!state.pack || state.soft)) return false;
-    if (state.step === "qe" && state.pack === "ch15") return false;
+    if (state.step === "qe") return true;
     if (state.lock === "open-book" && !state.pack) return false;
     if (state.pack || state.lock) return true;
     if (state.step === "ch1" || state.step === "envelope" || state.step === "ch2" || state.step === "ch4") return true;
     return false;
   }
 
+  function allowQE() {
+    if (!state.active || state.done) return true;
+    if (state.step === "qe") return true;
+    return !blocksPlay();
+  }
+
+  function allowHud(id) {
+    if (id === "btn-fullscreen" || id === "tutor-skip") return true;
+    const g = game();
+    if (!state.active || state.done) {
+      if (g && (g.dialog || g.coach)) return false;
+      return true;
+    }
+    if (state.pack) return false;
+    if (state.lock === "open-book" && id === "btn-book") return true;
+    if (id === "book-close") {
+      if (!state.lock) return !(g && g.dialog);
+      return state.lock === "bag-pick" || state.lock === "close-book" || state.lock === "open-book" || state.lock === "bag-key";
+    }
+    if (state.lock) return false;
+    if (blocksPlay()) return false;
+    if (g && (g.dialog || g.coach)) return false;
+    return true;
+  }
+
   function allowed(ev) {
     if (!state.lock) return true;
     const t = ev.target;
-    if (t.closest && t.closest("#tutor-skip, #btn-fullscreen, #btn-show-dialog, [data-hide-dialog]")) return true;
+    if (t.closest && t.closest("#tutor-skip, #btn-fullscreen")) return true;
     if (state.lock === "map-count") {
       return !!(t.closest && (t.closest('[data-status="sugar"]') || t.closest('.place-card[data-loc="sugar"]') || t.closest('.pin[data-loc="sugar"]') || t.closest("#tutor-dialog")));
     }
@@ -862,7 +937,7 @@
 
   function onPointer(ev) {
     if (!state.active || state.done) return;
-    if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #btn-show-dialog, [data-hide-dialog]")) return;
+    if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen")) return;
     if (state.lock === "restore" && state.step === "restore" && !state.pack) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -890,7 +965,12 @@
         advanceDialog();
         return;
       }
-      if (state.soft && allowed(ev)) return;
+      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns"))) return;
+      if (ev.target.closest && (ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view"))) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
       if (ev.target.closest && ev.target.closest("#tutor-mask, #tutor")) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -922,7 +1002,6 @@
   function bind() {
     ui.skip.addEventListener("click", (ev) => { ev.stopPropagation(); skip(); });
     ui.dialog.addEventListener("click", (ev) => {
-      if (ev.target.closest && ev.target.closest("[data-hide-dialog]")) return;
       ev.stopPropagation();
       advanceDialog();
     });
@@ -936,7 +1015,7 @@
     document.addEventListener("click", (ev) => {
       if (state.active && !state.done && state.step === "map-count") {
         const hit = ev.target.closest && (ev.target.closest('[data-status="sugar"]') || ev.target.closest('.place-card[data-loc="sugar"]') || ev.target.closest('.pin[data-loc="sugar"]') || ev.target.closest("#tutor-dialog"));
-        if (hit && !(ev.target.closest && ev.target.closest("[data-hide-dialog]"))) {
+        if (hit) {
           ev.preventDefault();
           ev.stopPropagation();
           startMapPick();
@@ -947,7 +1026,12 @@
     }, true);
     document.addEventListener("pointerdown", (ev) => {
       if (!state.active || state.done) return;
-      if (ev.target.closest && ev.target.closest("#tutor-skip, #tutor-dialog, #btn-fullscreen, #btn-show-dialog, [data-hide-dialog]")) return;
+      if (ev.target.closest && ev.target.closest("#tutor-skip, #tutor-dialog, #btn-fullscreen")) return;
+      if (state.pack && ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
       if (state.lock && !allowed(ev)) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -994,9 +1078,20 @@
         startCloseTalk();
         return;
       }
-      if ((state.step === "qe" || state.step === "explore") && (ev.code === "KeyQ" || ev.code === "KeyE") && state.pack === "ch15") {
+      if (state.step === "qe" && (ev.code === "KeyQ" || ev.code === "KeyE")) {
         // Keep the Q/E lesson open so the split can rotate in view; the player continues by clicking the dialog.
         return;
+      }
+      if (state.step === "qe" && (ev.code === "KeyF" || ev.code === "KeyG" || ev.code === "Tab" || ev.code === "KeyM" || ev.code === "Space")) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        return;
+      }
+      if ((state.pack || (game() && game().dialog)) && (ev.code === "KeyG" || ev.code === "Tab" || ev.code === "KeyM")) {
+        if (!(state.lock === "open-book" && ev.code === "Tab")) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+        }
       }
     }, true);
   }
@@ -1012,6 +1107,11 @@
     if (state.step === "find-clue" && !overlayOpen) pointClue();
     if (state.step === "drop-key") guideKeywordDrop();
     if (state.step === "drop-name" && !state.pack) guideNameDrop();
+    if (state.step === "rel-line") guideRelLine();
+    if (state.step === "restore" || state.step === "restore-talk") {
+      const dial = document.querySelector("#book .donutpane, #book .v2dial, #book .bookbar");
+      placeSpot(rectOf(dial), 8);
+    }
     if (state.step === "walk-watch" && !overlayOpen) {
       pointWatch();
       if (atWatch()) askPlaceWatch();
@@ -1022,6 +1122,8 @@
 
   window.BBNTutorial = {
     blocksPlay: blocksPlay,
+    allowQE: allowQE,
+    allowHud: allowHud,
     boot: function () {
       if (SHOT) { state.done = true; return; }
       const saved = readSave();

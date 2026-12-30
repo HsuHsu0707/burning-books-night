@@ -468,9 +468,9 @@ img[src=""], img:not([src]) { display: none !important; }
   flex-direction: column;
   min-height: 0;
 }
-.people-top, .soup-top { display: grid; grid-template-columns: 1.45fr 0.7fr; gap: 12px; min-height: 0; }
-.sheet.people, .sheet.soup { grid-template-rows: 1fr auto; }
-.story-layout { display: grid; grid-template-columns: 148px 1fr 230px; gap: 12px; min-height: 0; }
+.people-top, .soup-top { display: grid; grid-template-columns: 1.45fr 0.7fr; gap: 12px; min-height: 0; overflow: hidden; }
+.sheet.people, .sheet.soup { grid-template-rows: minmax(0, 1fr) auto; min-height: 0; height: 100%; overflow: hidden; }
+.story-layout { display: grid; grid-template-columns: 148px 1fr 230px; gap: 12px; min-height: 0; overflow: hidden; }
 .namelist { display: flex; flex-direction: column; gap: 8px; overflow: auto; }
 .namepick {
   text-align: left;

@@ -232,7 +232,7 @@ body.v2 .goldface { display: inline-block; flex: none; width: 66px; height: 66px
 body.v2 .goldface img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center top; background: #f3e2bd; border: 1px solid #5a2d16; }
 body.v2 .goldface.sm { width: 42px; height: 42px; padding: 2px; }
 body.v2 .v2sheet { gap: 10px; }
-body.v2 .v2pool { display: flex; align-items: center; gap: 14px; padding: 10px 190px 4px 4px; border-top: 1px solid rgba(201,154,78,0.55); min-height: 64px; }
+body.v2 .v2pool { display: flex; align-items: center; gap: 14px; padding: 10px 190px 8px 4px; border-top: 1px solid rgba(201,154,78,0.55); min-height: 64px; flex: none; }
 body.v2 .v2pool h3 { margin: 0; flex: none; color: var(--v2-gold); font-size: 17px; letter-spacing: 0.16em; font-weight: 700; }
 body.v2 .v2pool h3::before { content: "✦ "; color: #d9a24a; }
 body.v2 .v2pool .pool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0; }
@@ -245,10 +245,10 @@ body.v2 #book.ledger #btn-submit { right: 26px; bottom: 22px; font-size: 22px; p
   box-shadow: 0 0 0 1px #3a0c08, 0 0 0 4px #b88a40, 0 4px 14px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,230,170,0.45); }
 
 /* ---- 人物檔案 ---- */
-body.v2 .v2sheet .people-top { grid-template-columns: 1.6fr 1fr; gap: 14px; }
-body.v2 .v2sheet .people-grid { gap: 12px; grid-auto-rows: 1fr; height: 100%; }
-body.v2 .v2sheet .colscroll { padding: 4px; }
-body.v2 .pcard.v2card { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 12px 12px 10px; position: relative; overflow: visible;
+body.v2 .v2sheet .people-top { grid-template-columns: 1.6fr 1fr; gap: 14px; min-height: 0; overflow: hidden; }
+body.v2 .v2sheet .people-grid { gap: 12px; grid-auto-rows: minmax(min-content, 1fr); height: auto; min-height: 100%; align-content: stretch; }
+body.v2 .v2sheet .colscroll { padding: 4px; min-height: 0; overflow: auto; }
+body.v2 .pcard.v2card { display: flex; flex-direction: column; gap: 6px; min-height: min-content; padding: 12px 12px 10px; position: relative; overflow: hidden;
   background: url("../assets/ui/paper.jpg") center/cover; border: 2px solid #c99a4e; border-radius: 6px;
   box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, 0 6px 14px rgba(0,0,0,0.5); }
 body.v2 .pcard.v2card::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(160,110,50,0.55); border-radius: 3px; pointer-events: none;
@@ -258,18 +258,19 @@ body.v2 .pcard.v2card .phead { display: flex; gap: 10px; align-items: center; }
 body.v2 .pcard.v2card .pinfo { min-width: 0; }
 body.v2 .pcard.v2card h3 { font-size: 21px; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(160,110,50,0.6); }
 body.v2 .pcard.v2card .bio { margin: 0; -webkit-line-clamp: 3; font-size: 12px; color: #4b3424; }
-body.v2 .pcard.v2card .pslots { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+body.v2 .pcard.v2card .pslots { display: flex; flex-direction: column; gap: 5px; margin-top: auto; flex: none; }
 body.v2 .pcard.v2card .slotline { grid-template-columns: 2.8em 1fr; margin: 0; font-size: 14px; }
 body.v2 .pcard.v2card .slotline > span { color: #3a2418; font-weight: 700; }
 body.v2 .pcard.v2card .slot { min-height: 28px; padding: 3px 8px; font-size: 13px; background: rgba(255,250,235,0.55); border: 1px dashed #a4834f; border-radius: 3px; color: #8a7360; text-align: center; }
 body.v2 .web { background: linear-gradient(180deg, #3a1a10, #1f0d08); border: 2px solid #c99a4e; border-radius: 6px;
-  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, inset 0 0 40px rgba(0,0,0,0.6); padding: 10px; margin: 4px; }
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, inset 0 0 40px rgba(0,0,0,0.6); padding: 10px; margin: 4px; min-height: 0; overflow: hidden; }
 body.v2 .web h3 { text-align: center; color: var(--v2-gold); font-size: 20px; letter-spacing: 0.2em; font-weight: 700; margin: 2px 0 4px; }
 body.v2 .web .edge-line { stroke: #b8873e; stroke-width: 1.8; }
 
 /* ---- 劇情 ---- */
-body.v2 .v2sheet .story-layout { grid-template-columns: 172px 1fr 246px; gap: 14px; }
-body.v2 .v2sheet .namelist { gap: 10px; padding: 4px; }
+body.v2 .v2sheet.soup, body.v2 .v2sheet.people { min-height: 0; height: 100%; overflow: hidden; }
+body.v2 .v2sheet .story-layout { grid-template-columns: 172px 1fr 246px; gap: 14px; min-height: 0; overflow: hidden; }
+body.v2 .v2sheet .namelist { gap: 10px; padding: 4px; min-height: 0; overflow: auto; }
 body.v2 .namepick.allpick { text-align: center; font-size: 20px; padding: 12px 8px; background: linear-gradient(180deg, #fff2b8, #e6b65a 55%, #b77a2a); color: var(--v2-ink); border: 2px solid #fff0c0; border-radius: 6px;
   box-shadow: 0 0 0 1px #5a2d16, 0 0 0 3px #b88a40, 0 3px 8px rgba(0,0,0,0.5); letter-spacing: 0.3em; }
 body.v2 .namepick.v2pick { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 17px; border-radius: 6px;
