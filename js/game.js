@@ -157,7 +157,7 @@
       return list;
     }, []);
     const texOk = ["wood", "tatami", "yard", "cane"].every((k) => imgReady(TEX[k]));
-    return texOk && imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
+    return texOk && imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && Object.keys(CLUE_FOUND_IMG).every((k) => imgReady(CLUE_FOUND_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
   }
   function spriteFor(e) {
     if (e.kind === "silhouette" && !state.revealed.has(e.id)) return SPR.blade;
@@ -778,11 +778,19 @@
     const n = String(Number(String(id).replace(/\D/g, ""))).padStart(2, "0");
     return "assets/clues/clue_" + n + ".png";
   }
+  function clueFoundSrc(id) {
+    return clueSrc(id).replace(/\.png$/, "_found.png");
+  }
   const CLUE_IMG = {};
+  const CLUE_FOUND_IMG = {};
   for (let i = 1; i <= 20; i++) {
+    const id = "T" + i;
     const img = new Image();
-    img.src = clueSrc("T" + i);
-    CLUE_IMG["T" + i] = img;
+    img.src = clueSrc(id);
+    CLUE_IMG[id] = img;
+    const found = new Image();
+    found.src = clueFoundSrc(id);
+    CLUE_FOUND_IMG[id] = found;
   }
   function iconSvg(shape, size) {
     const s = size || 40;
@@ -1983,7 +1991,8 @@
   function drawClueShape(e) {
     if (state.renderMode === "graybox") { drawGrayClue(e); return; }
     const found = e.clueId && state.clues.has(e.clueId);
-    const img = CLUE_IMG[e.clueId];
+    const foundImg = CLUE_FOUND_IMG[e.clueId];
+    const img = found && imgReady(foundImg) ? foundImg : CLUE_IMG[e.clueId];
     const long = 48;
     let w = long;
     let h = long;
@@ -1995,7 +2004,15 @@
       ctx.beginPath();
       ctx.ellipse(e.x, e.y + h * 0.42, Math.max(8, w * 0.32), 4, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(img, e.x - w / 2, e.y - h / 2, w, h);
+      if (found) {
+        ctx.save();
+        ctx.shadowColor = "rgba(255, 244, 214, 0.9)";
+        ctx.shadowBlur = 12;
+        ctx.drawImage(img, e.x - w / 2, e.y - h / 2, w, h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(img, e.x - w / 2, e.y - h / 2, w, h);
+      }
     } else {
       ctx.fillStyle = "#f7f3e8";
       ctx.fillRect(e.x - 10, e.y - 12, 20, 24);
