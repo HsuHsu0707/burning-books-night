@@ -1919,11 +1919,10 @@
     const found = e.clueId && state.clues.has(e.clueId);
     if (found) {
       ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,0.95)";
-      ctx.lineWidth = 2.4;
-      ctx.shadowColor = "rgba(255,255,255,0.85)";
-      ctx.shadowBlur = 8;
-      ctx.strokeRect(e.x - w / 2 - 3, e.y - h / 2 - 3, w + 6, h + 6);
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y + 2, Math.max(10, w * 0.42), Math.max(6, h * 0.28), 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
       return;
     }
