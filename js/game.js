@@ -3181,6 +3181,7 @@
         ctx = canvas.getContext("2d");
         if (!frame.warned) { frame.warned = true; console.warn("frame error", err); }
       }
+      if (window.BBNTutorial && window.BBNTutorial.syncWorld) window.BBNTutorial.syncWorld();
     }
     frames += 1;
     if (SHOT && frames >= 12 && artReady()) return;

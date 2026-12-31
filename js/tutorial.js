@@ -442,26 +442,73 @@
     };
   }
 
+  function clueScreenRect(ent) {
+    const d = demo();
+    if (!d || !d.worldToScreen || !ent) return null;
+    const pos = d.worldToScreen(ent.x, ent.y);
+    if (!pos || !isFinite(pos.x) || !isFinite(pos.y)) return null;
+    const scale = pos.scale || 1;
+    const w = Math.max(36, (ent._mw || 48) * scale);
+    const h = Math.max(36, (ent._mh || 48) * scale);
+    return { left: pos.x - w / 2, top: pos.y - h / 2, width: w, height: h, x: pos.x, y: pos.y, scale: scale };
+  }
+
+  function clueOnScreen(rect) {
+    if (!rect) return false;
+    return rect.left < window.innerWidth && rect.top < window.innerHeight
+      && rect.left + rect.width > 0 && rect.top + rect.height > 0;
+  }
+
   function pointClue() {
+    const d = demo();
+    const g = game();
+    if (!d || !g || !d.worldToScreen) return;
     const clue = firstSugarClue();
     if (!clue) return;
     state.clueId = clue.id;
     const ent = clueEntity(clue.id) || clue;
+    const rect = clueScreenRect(ent);
+    if (!rect) return;
     showRoot(true);
     ui.mask.classList.remove("solid");
-    const pos = demo().worldToScreen(ent.x, ent.y);
-    const g = game();
-    const player = demo().worldToScreen(g.px, g.py);
+    const player = d.worldToScreen(g.px, g.py);
     ui.arrow.classList.remove("hidden");
-    ui.arrow.style.left = Math.max(16, Math.min(pos.x, window.innerWidth - 16)) + "px";
-    ui.arrow.style.top = Math.max(28, Math.min(pos.y - 36, window.innerHeight - 28)) + "px";
-    placeSpot({ left: pos.x - 28, top: pos.y - 28, width: 56, height: 56 }, 8);
-    placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
-    showDragArrow(
-      { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
-      { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
-    );
+    ui.arrow.style.left = Math.max(16, Math.min(rect.x, window.innerWidth - 16)) + "px";
+    ui.arrow.style.top = Math.max(28, Math.min(rect.y - rect.height / 2 - 8, window.innerHeight - 28)) + "px";
+    if (clueOnScreen(rect)) {
+      placeSpot({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, 8);
+    } else {
+      hideBox(ui.spot);
+      ui.root.classList.remove("spot-cut");
+    }
+    if (player && isFinite(player.x) && isFinite(player.y)) {
+      placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
+      showDragArrow(
+        { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
+        { left: rect.x - 8, top: rect.y - 8, width: 16, height: 16 }
+      );
+    }
     state.lock = null;
+  }
+
+  function refreshBookSpot() {
+    if (state.step !== "bag" && state.step !== "bag-pick") return;
+    const g = game();
+    if (!g || !g.book) return;
+    const tile = bagTile();
+    const rect = rectOf(tile);
+    if (!rect) return;
+    placeSpot(rect, 8);
+  }
+
+  function scheduleBookSpot() {
+    const tile = bagTile();
+    if (tile && tile.scrollIntoView) tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+    refreshBookSpot();
+    requestAnimationFrame(function () {
+      refreshBookSpot();
+      requestAnimationFrame(refreshBookSpot);
+    });
   }
 
   function clearWorldGuide() {
@@ -470,7 +517,7 @@
     hideBox(ui.drag);
   }
 
-  // 圖三：找到教學線索時，先把線索框壓暗、教學對話留在下方；對話讀完才亮出線索框，且只留「翻開紀錄簿」
+  // 找到教學線索時，線索框保持清楚；對話結束前鎖住其他按鈕，且只留「翻開紀錄簿」
   function clueDlg() { return document.getElementById("dialog"); }
   function hideClueClose() {
     const d = clueDlg();
@@ -531,15 +578,14 @@
   function startBagGuide() {
     setStep("bag");
     showRoot(true);
-    const tile = bagTile();
-    placeSpot(rectOf(tile), 8);
     state.lock = "bag-pick";
     state.pack = "ch9-open";
     showDialog(LINES.ch9[0], true);
+    scheduleBookSpot();
     state.waiting = () => {
       setStep("bag-pick");
       hideDialog();
-      placeSpot(rectOf(bagTile()), 8);
+      scheduleBookSpot();
       state.lock = "bag-pick";
     };
   }
@@ -1037,6 +1083,15 @@
       ev.stopImmediatePropagation();
       beginOpening();
     }, true);
+    window.addEventListener("resize", () => {
+      if (!state.active || state.done) return;
+      refreshBookSpot();
+      if (state.step === "find-clue") pointClue();
+    });
+    document.addEventListener("scroll", () => {
+      if (!state.active || state.done) return;
+      refreshBookSpot();
+    }, true);
     document.getElementById("btn-back-title").addEventListener("click", () => {
       if (!state.active || state.done) return;
       resetToCover();
@@ -1099,6 +1154,7 @@
       hideBox(ui.spotPlayer);
     }
     if (state.step === "find-clue" && !overlayOpen) pointClue();
+    if ((state.step === "bag" || state.step === "bag-pick") && g.book) refreshBookSpot();
     if (state.step === "drop-key") guideKeywordDrop();
     if (state.step === "drop-name" && !state.pack) guideNameDrop();
     if (state.step === "rel-line") guideRelLine();
@@ -1207,6 +1263,12 @@
       if (state.step === "place-watch" || state.step === "walk-watch") afterWatchOpen();
     },
     skip: skip,
+    syncWorld: function () {
+      if (!state.active || state.done) return;
+      const g = game();
+      if (!g || g.book || g.screen === "map" || g.dialog) return;
+      if (state.step === "find-clue") pointClue();
+    },
     state: state,
   };
 
