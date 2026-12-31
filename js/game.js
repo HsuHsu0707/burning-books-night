@@ -139,7 +139,7 @@
     TEX[name].src = "assets/tex/tex-" + name + ".jpg";
   }
   const SPR = {};
-  for (const name of ["qy", "xl", "wh", "wx", "zm", "at", "member", "soldier", "shimu", "player", "blade",
+  for (const name of ["qy", "xl", "wh", "wx", "zm", "at", "member", "soldier", "shimu", "player", "blade", "wx_flee", "at_blade",
     "player_s0", "player_s1", "player_s2", "player_n0", "player_n1", "player_w0", "player_w1", "player_e0", "player_e1"]) {
     SPR[name] = new Image();
     SPR[name].src = "assets/sprites/" + name + ".png";
@@ -160,7 +160,11 @@
     return texOk && imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && Object.keys(CLUE_FOUND_IMG).every((k) => imgReady(CLUE_FOUND_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
   }
   function spriteFor(e) {
-    if (e.kind === "silhouette" && !state.revealed.has(e.id)) return SPR.blade;
+    if (e.kind === "silhouette" && !state.revealed.has(e.id)) {
+      if (e.id === "wx-sil" && imgReady(SPR.wx_flee)) return SPR.wx_flee;
+      if (e.id === "at-sil" && imgReady(SPR.at_blade)) return SPR.at_blade;
+      return SPR.blade;
+    }
     const key = SPRITE_KEY[e.charId] || SPRITE_KEY[e.name];
     return key ? SPR[key] : null;
   }
