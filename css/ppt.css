@@ -652,10 +652,10 @@ body.v2 .letter-key {
 }
 
 #tutor {
-  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 60; pointer-events: none;
+  position: fixed; inset: 0; width: auto; height: auto; z-index: 60; pointer-events: none;
 }
 #tutor-mask {
-  position: absolute; inset: 0; width: 100vw; height: 100vh; pointer-events: none;
+  position: absolute; inset: 0; width: auto; height: auto; pointer-events: none;
   background: transparent;
 }
 #tutor-mask.solid { background: rgba(8, 6, 4, 0.38); pointer-events: auto; }
