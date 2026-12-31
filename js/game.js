@@ -1148,20 +1148,22 @@
   function mapHtml() {
     const svg = document.querySelector("#screen-map .townmap");
     const pins = [
-      ["dorm", "42%", "17%", "教員宿舍與後院"],
-      ["sugar", "9%", "48%", "糖廠倉庫與甘蔗田"],
-      ["li", "57%", "62%", "李家"],
-      ["shimu", "86%", "52%", "師母家"],
+      ["sugar", "71.6%", "66.9%", "糖廠倉庫與甘蔗田"],
+      ["li", "58.6%", "39.1%", "李家"],
+      ["dorm", "37.1%", "30.3%", "教員宿舍與後院"],
+      ["shimu", "17.4%", "57.8%", "師母家"],
     ].map(([id, left, top, label], idx) => {
       const list = CLUES.filter((c) => c.loc === id);
       const found = list.filter((c) => state.clues.has(c.id)).length;
       const here = state.loc === id;
       const title = label + (here && state.past ? "（過去）" : "");
       const pin = "assets/ui/pins/pin_" + (idx + 1) + ".svg";
-      return `<button type="button" class="pin${here ? " here" : ""}" data-go="${id}" style="left:${left};top:${top}"><span class="pin-label">${title}<span class="pin-status">線索 ${found} / ${list.length}</span></span><img class="pin-dot" src="${pin}" alt=""></button>`;
+      const extra = id === "shimu" ? "　僅限現在" : "";
+      const kicker = id === "dorm" ? `<span class="pin-kicker">斗南中學</span>` : "";
+      return `<button type="button" class="pin${here ? " here" : ""}" data-go="${id}" style="left:${left};top:${top}">${kicker}<span class="pin-label">${title}<span class="pin-status" data-status="${id}">線索 ${found} / ${list.length}${extra}</span></span><img class="pin-dot" src="${pin}" alt=""></button>`;
     }).join("");
     const note = "";
-    const img = isV2() ? `<img class="town-img" src="assets/ui/town.jpg" alt="">` : "";
+    const img = isV2() ? `<img class="town-img" src="assets/ui/dounan_book_map.png" alt="">` : "";
     return `<div class="bookmap"><div class="mapscore">還原度 ${percent()}%</div><div class="bookmap-frame"><div class="town-fit">${img}${svg ? svg.outerHTML : ""}${pins}</div></div>${note}</div>`;
   }
   function paraPlain(p) {
@@ -2668,14 +2670,17 @@
       });
     }
     canvas.addEventListener("click", (ev) => {
-      if (paused() || modalLocked()) return;
-      const p = worldFromEvent(ev);
-      const hit = entityAt(p.x, p.y, 46);
-      if (hit && Math.hypot(hit.x - state.px, hit.y - state.py) <= REACH) {
-        interact(hit);
-        return;
-      }
-      state.dest = { x: hit ? hit.x : p.x, y: hit ? hit.y : p.y, entity: hit, stuck: 0 };
+      ev.preventDefault();
+    });
+    document.addEventListener("click", (ev) => {
+      if (!state.dialog || el.dialog.classList.contains("hidden")) return;
+      const t = ev.target;
+      if (t.closest && t.closest("#dlg-buttons button, #dlg-arrow, #btn-fullscreen, #tutor-skip, #tutor-dialog, #book, #submit-view, #coach, .place-card, .pin, #btn-book, #btn-leave, #btn-watch, #btn-render, .sidebtns")) return;
+      const buttons = state.dialog.buttons || [];
+      if (buttons.some((b) => b.label === "提交" || b.label === "結案" || b.label === "取消")) return;
+      const primary = buttons.find((b) => b.primary) || buttons[0];
+      if (primary) primary.act();
+      else closeDialog();
     });
     window.addEventListener("keydown", (ev) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) ev.preventDefault();

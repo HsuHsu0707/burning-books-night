@@ -965,25 +965,19 @@
         advanceDialog();
         return;
       }
-      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns"))) return;
-      if (ev.target.closest && (ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view"))) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        return;
-      }
-      if (ev.target.closest && ev.target.closest("#tutor-mask, #tutor")) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        advanceDialog();
-      }
+      if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #dlg-buttons button, #book button, #book .tile, #book-close, #btn-book")) return;
+      if ((state.lock === "map-pick" || state.step === "map-pick") && allowed(ev)) return;
+      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view"))) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      advanceDialog();
       return;
     }
     if (state.pack && movingStep()) {
-      if (ev.target.closest && ev.target.closest("#tutor-dialog")) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        advanceDialog();
-      }
+      if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #dlg-buttons button, #btn-book, #book-close")) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      advanceDialog();
       return;
     }
     if (!allowed(ev)) {
