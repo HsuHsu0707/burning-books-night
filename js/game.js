@@ -198,7 +198,18 @@
     if (!state.past) return null;
     return (loc().watches || []).find((w) => w.id === state.past) || null;
   }
+  function tutorDialogVisible() {
+    const tutorDlg = document.getElementById("tutor-dialog");
+    return !!(tutorDlg && !tutorDlg.classList.contains("hidden"));
+  }
+  function gameDialogVisible() {
+    return !!(el.dialog && !el.dialog.classList.contains("hidden"));
+  }
+  function dialogueVisible() {
+    return gameDialogVisible() || tutorDialogVisible();
+  }
   function paused() {
+    if (dialogueVisible()) return true;
     if (window.BBNTutorial && window.BBNTutorial.blocksPlay && window.BBNTutorial.blocksPlay()) return true;
     return state.screen !== "play" || state.book || state.dialog || state.coach || !!state.trans;
   }
@@ -721,7 +732,10 @@
     const tutorDlg = document.getElementById("tutor-dialog");
     const tutorVisible = !!(tutorDlg && !tutorDlg.classList.contains("hidden"));
     const gameVisible = !el.dialog.classList.contains("hidden");
-    document.body.classList.toggle("dialog-open", !!(tutorVisible || gameVisible));
+    const locked = !!(tutorVisible || gameVisible);
+    document.body.classList.toggle("dialog-open", locked);
+    document.body.classList.toggle("dialogue-lock", locked);
+    if (locked) cancelBookDrag();
     const clueOpen = gameVisible && el.dialog.classList.contains("clue-inspect");
     const stacked = !!(clueOpen && tutorVisible);
     document.body.classList.toggle("clue-with-dialog", stacked);
@@ -1415,7 +1429,7 @@
 
   function update(dt) {
     const qeOk = !window.BBNTutorial || !window.BBNTutorial.allowQE || window.BBNTutorial.allowQE();
-    if (qeOk && state.past && state.screen === "play" && !state.book && !state.dialog && !state.coach) {
+    if (qeOk && state.past && state.screen === "play" && !state.book && !state.dialog && !state.coach && !dialogueVisible()) {
       if (down.has("KeyQ")) state.split -= dt * 1.15;
       if (down.has("KeyE")) state.split += dt * 1.15;
       state.split = wrapAng(state.split);
@@ -2494,7 +2508,83 @@
     });
   }
 
+  const DIALOGUE_ADVANCE_GAP = 340;
+  let dialogueAdvanceAt = 0;
+  let cancelBookDrag = function () {};
+
+  function dialogueSystemTarget(node) {
+    return !!(node && node.closest && node.closest("#btn-fullscreen, #tutor-skip, #btn-restart, #end-cinema-title, #end-cinema-replay"));
+  }
+  function dialogueOwnControl(node) {
+    if (!node || !node.closest) return false;
+    if (tutorDialogVisible()) return false;
+    const btn = node.closest("#dialog #dlg-buttons button");
+    if (!btn || btn.hidden) return false;
+    return (btn.textContent || "").trim() !== "繼續";
+  }
+  function dialogueChoicePending() {
+    const buttons = (state.dialog && state.dialog.buttons) || [];
+    return buttons.some((b) => b.label === "提交" || b.label === "結案" || b.label === "取消");
+  }
+  function advanceGameDialog() {
+    if (!state.dialog || !gameDialogVisible()) return;
+    if (dialogueChoicePending()) return;
+    const buttons = state.dialog.buttons || [];
+    const cont = buttons.find((b) => b.label === "繼續");
+    if (cont) { cont.act(); return; }
+    const primary = buttons.find((b) => b.primary) || buttons[0];
+    if (primary) primary.act();
+    else closeDialog();
+  }
+  function advanceOpenDialogue() {
+    const now = performance.now();
+    if (now - dialogueAdvanceAt < DIALOGUE_ADVANCE_GAP) return;
+    dialogueAdvanceAt = now;
+    if (tutorDialogVisible() && window.BBNTutorial && window.BBNTutorial.advance) {
+      window.BBNTutorial.advance();
+      syncDialogHide();
+      return;
+    }
+    advanceGameDialog();
+  }
+  function bindDialogueLock() {
+    const block = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+    };
+    window.addEventListener("pointerdown", (ev) => {
+      if (!dialogueVisible()) return;
+      if (dialogueSystemTarget(ev.target) || dialogueOwnControl(ev.target)) return;
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+      cancelBookDrag();
+    }, true);
+    window.addEventListener("dragstart", (ev) => {
+      if (!dialogueVisible()) return;
+      block(ev);
+    }, true);
+    window.addEventListener("click", (ev) => {
+      if (!dialogueVisible()) return;
+      if (dialogueSystemTarget(ev.target) || dialogueOwnControl(ev.target)) return;
+      block(ev);
+      advanceOpenDialogue();
+    }, true);
+    window.addEventListener("keydown", (ev) => {
+      if (!dialogueVisible()) return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.code === "Space" || ev.code === "Enter") {
+        block(ev);
+        if (!ev.repeat) advanceOpenDialogue();
+        return;
+      }
+      block(ev);
+      down.delete(ev.code);
+    }, true);
+  }
+
   function bind() {
+    bindDialogueLock();
     document.getElementById("btn-letter").addEventListener("click", () => showScreen("letter"));
     document.getElementById("btn-to-help").addEventListener("click", () => showScreen("help"));
     document.getElementById("btn-help-letter").addEventListener("click", () => showScreen("letter"));
@@ -2609,15 +2699,22 @@
       if (!drag) return;
       const payload = drag.payload;
       const moved = Math.hypot(x - drag.x, y - drag.y) > 5;
-      const slot = moved ? slotFromPoint(x, y) : null;
+      const slot = moved && !dialogueVisible() ? slotFromPoint(x, y) : null;
       drag.ghost.remove();
       drag = null;
       el.bookBody.querySelectorAll(".slot.hot").forEach((n) => n.classList.remove("hot"));
       if (moved) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 0); }
       if (slot) applyPayload(payload, slot);
     }
+    cancelBookDrag = function () {
+      if (!drag) return;
+      drag.ghost.remove();
+      drag = null;
+      el.bookBody.querySelectorAll(".slot.hot").forEach((n) => n.classList.remove("hot"));
+    };
     el.bookBody.addEventListener("pointerdown", (ev) => {
       if (ev.button !== 0) return;
+      if (dialogueVisible()) return;
       const chip = ev.target.closest(".chip");
       if (!chip || chip.classList.contains("used")) return;
       ev.preventDefault();
@@ -2632,6 +2729,7 @@
     });
     window.addEventListener("pointermove", (ev) => {
       if (!drag || ev.pointerId !== drag.id) return;
+      if (dialogueVisible()) { cancelBookDrag(); return; }
       drag.ghost.style.left = ev.clientX + "px";
       drag.ghost.style.top = ev.clientY + "px";
       const slot = slotFromPoint(ev.clientX, ev.clientY);
@@ -2688,14 +2786,11 @@
       ev.preventDefault();
     });
     document.addEventListener("click", (ev) => {
+      if (dialogueVisible()) return;
       if (!state.dialog || el.dialog.classList.contains("hidden")) return;
       const t = ev.target;
       if (t.closest && t.closest("#dlg-buttons button, #dlg-arrow, #btn-fullscreen, #tutor-skip, #tutor-dialog, #book, #submit-view, #coach, .place-card, .pin, #btn-book, #btn-leave, #btn-watch, #btn-render, .sidebtns")) return;
-      const buttons = state.dialog.buttons || [];
-      if (buttons.some((b) => b.label === "提交" || b.label === "結案" || b.label === "取消")) return;
-      const primary = buttons.find((b) => b.primary) || buttons[0];
-      if (primary) primary.act();
-      else closeDialog();
+      advanceGameDialog();
     });
     window.addEventListener("keydown", (ev) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) ev.preventDefault();
@@ -3202,6 +3297,7 @@
   const problems = selfCheck();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
+    dialogueVisible,
     setRenderMode, toggleRenderMode, blocked, camera, showScreen, openBook, closeBook, askSubmit, showSubmit, playEndingCinema, toast, toastPara,
     get CLUES() { return CLUES; }, get PARAS() { return PARAS; }, get RELS() { return RELS; }, get PEOPLE() { return PEOPLE; },
     get LOCS() { return LOCS; }, get ENTITIES() { return ENTITIES; },

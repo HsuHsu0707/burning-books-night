@@ -1303,6 +1303,8 @@
     blocksPlay: blocksPlay,
     allowQE: allowQE,
     allowHud: allowHud,
+    advance: advanceDialog,
+    hasLine: function () { return !!state.pack; },
     boot: function () {
       if (SHOT) { state.done = true; return; }
       const saved = readSave();

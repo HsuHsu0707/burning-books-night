@@ -935,6 +935,29 @@ body.clue-inspect-open:not([data-tutor="open-book"]) #hud button,
 body.clue-inspect-open:not([data-tutor="open-book"]) #btn-watch {
   pointer-events: none;
 }
+body.dialogue-lock #hud button,
+body.dialogue-lock #btn-watch,
+body.dialogue-lock #book,
+body.dialogue-lock #book button,
+body.dialogue-lock #book .tile,
+body.dialogue-lock #book .chip,
+body.dialogue-lock #book .slot,
+body.dialogue-lock #btn-submit,
+body.dialogue-lock #screen-map .pin,
+body.dialogue-lock #screen-map .place-card,
+body.dialogue-lock #view {
+  cursor: not-allowed;
+}
+body.dialogue-lock #dialog,
+body.dialogue-lock #dialog .dlg-panel,
+body.dialogue-lock #tutor-dialog,
+body.dialogue-lock #tutor-dialog .dlg-panel,
+body.dialogue-lock #dlg-buttons button,
+body.dialogue-lock #dlg-arrow,
+body.dialogue-lock #btn-fullscreen,
+body.dialogue-lock #tutor-skip {
+  cursor: pointer;
+}
 body.clue-with-dialog #tutor-dialog {
   z-index: 230;
 }
