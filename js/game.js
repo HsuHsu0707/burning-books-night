@@ -382,9 +382,12 @@
     if (!box || box.dataset.ready) return;
     box.dataset.ready = "1";
     const marks = [
-      "它們一定有關聯",
-      "你可以去調查看看",
-      "請您幫我查清楚：那一夜到底發生了什麼事。",
+      "替我找回散落的線索與物證",
+      "理清事情的前因後果",
+      "把完整的真相交還給我",
+      "只有證據足夠",
+      "向政府爭取轉型正義，為他們立碑留名",
+      "若線索殘缺",
     ];
     box.innerHTML = LETTER.map((line, i) => {
       if (i === 0) return `<p class="body">${esc(line)}</p>`;
