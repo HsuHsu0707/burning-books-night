@@ -517,7 +517,13 @@
     if (e.era === "past") return !!state.past && e.pastId === state.past && onPastSide(e.x, e.y);
     return !onPastSide(e.x, e.y);
   }
-  function visibleProps() { return PROPS.filter(visible); }
+  function propActive(item) {
+    if (item.loc !== state.loc) return false;
+    if (item.era === "all") return true;
+    if (state.past) return item.era === "past" && item.pastId === state.past;
+    return item.era !== "past";
+  }
+  function visibleProps() { return PROPS.filter(propActive); }
   function visibleEntities() { return ENTITIES.filter(visible); }
   function solids() {
     return visibleProps().filter((p) => p.solid).map(rectOf);
