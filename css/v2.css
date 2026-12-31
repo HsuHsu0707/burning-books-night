@@ -76,7 +76,7 @@ body.v2 .pin-label {
 body.v2 .pin-status { color: #6b4a35; }
 body.v2 .pin:hover .pin-label, body.v2 .pin:focus-visible .pin-label { background: linear-gradient(180deg, #a9372a, #88271e); color: var(--v2-cream); border-color: #ecc27d; }
 body.v2 .pin:hover .pin-status { color: #ffd9a0; }
-body.v2 .pin-dot { position: static; width: 34px; height: 37px; border: 0; border-radius: 0; background: url("../assets/ui/pin_1.png") center/contain no-repeat; box-shadow: none; transform: none; }
+body.v2 .pin-dot { position: static; width: 34px; height: 37px; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; }
 body.v2 .pin.done .pin-dot { filter: saturate(0.5) brightness(0.8); background-color: transparent; }
 
 /* 探索 HUD */
@@ -194,10 +194,7 @@ body.v2 .bookmap .pin-label {
   border: 1px solid #8a5a22; box-shadow: 0 2px 6px rgba(0,0,0,0.45); font-weight: 700; border-radius: 4px; white-space: pre-line; text-align: center; padding: 2px 8px;
 }
 body.v2 .bookmap .pin-status { color: #6b4a35; }
-body.v2 .bookmap .pin-dot { position: static; width: 34px; height: 37px; border: 0; border-radius: 0; background: url("../assets/ui/pin_1.png") center/contain no-repeat; box-shadow: none; transform: none; }
-body.v2 .bookmap .pin[data-go="li"] .pin-dot { background-image: url("../assets/ui/pin_2.png"); }
-body.v2 .bookmap .pin[data-go="dorm"] .pin-dot { background-image: url("../assets/ui/pin_3.png"); }
-body.v2 .bookmap .pin[data-go="shimu"] .pin-dot { background-image: url("../assets/ui/pin_4.png"); }
+body.v2 .bookmap .pin-dot { position: static; width: 34px; height: 37px; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; }
 .help-right h3 { display: none; }
 body.v2 #screen-help .help-right h3 { display: block; }
 
@@ -301,9 +298,6 @@ body.v2 .v2dial .orn { height: 10px; margin: 6px 0 4px; background: linear-gradi
 body.v2 .v2dial .orn::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; background: #ecc27d; transform: translate(-50%, -50%) rotate(45deg); }
 body.v2 .v2dial .fine { text-align: center; color: #e7d3aa; font-size: 13px; margin: 2px 0 8px; }
 body.v2 .v2dial .lampbooks { display: block; width: 100%; min-height: 0; flex: 1 1 auto; object-fit: cover; border: 1px solid #c99a4e; border-radius: 4px; }
-body.v2 .pin[data-loc="li"] .pin-dot { background-image: url("../assets/ui/pin_2.png"); }
-body.v2 .pin[data-loc="dorm"] .pin-dot { background-image: url("../assets/ui/pin_3.png"); }
-body.v2 .pin[data-loc="shimu"] .pin-dot { background-image: url("../assets/ui/pin_4.png"); }
 body.v2 .v2dial .lampbooks { flex: none; height: auto; aspect-ratio: 238 / 149; object-fit: cover; margin-top: auto; }
 body.v2 .v2dial .clockdial { width: min(176px, 100%, 24vh); }
 @media (min-height: 900px) { body.v2 .v2dial .clockdial { width: min(220px, 100%); } }

@@ -380,10 +380,12 @@ body.v2 .place-card:hover, body.v2 .place-card:focus-visible {
 body.v2 .place-card:hover em, body.v2 .place-card:focus-visible em { color: #ffd9a0; }
 
 body.v2 .pin.pin-bare { transform: translate(-50%, -100%); }
-body.v2 .pin.pin-bare .pin-dot, body.v2 .pin .pin-dot, body.v2 .bookmap .pin-dot {
-  display: block; width: 42px; height: 46px; background: none; border: 0; box-shadow: none;
+body.v2 .pin.pin-bare .pin-dot, body.v2 .pin .pin-dot, body.v2 .bookmap .pin-dot,
+body.v2 #screen-map .pin[data-loc] .pin-dot,
+body.v2 .bookmap .pin[data-go] .pin-dot {
+  display: block; width: 42px; height: 46px; background: none; background-image: none; border: 0; box-shadow: none;
 }
-body.v2 .pin img.pin-dot, body.v2 .bookmap .pin img.pin-dot { width: 42px; height: 46px; object-fit: contain; }
+body.v2 .pin img.pin-dot, body.v2 .bookmap .pin img.pin-dot { width: 42px; height: 46px; object-fit: contain; background: none; background-image: none; }
 body.v2 .pin[data-loc="sugar"], body.v2 .bookmap .pin[data-go="sugar"] { left: 71.6% !important; top: 66.9% !important; }
 body.v2 .pin[data-loc="li"], body.v2 .bookmap .pin[data-go="li"] { left: 58.6% !important; top: 39.1% !important; }
 body.v2 .pin[data-loc="dorm"], body.v2 .bookmap .pin[data-go="dorm"] { left: 37.1% !important; top: 30.3% !important; }

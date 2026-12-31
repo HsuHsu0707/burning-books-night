@@ -913,21 +913,18 @@
     requestAnimationFrame(guideRelLine);
     state.waiting = () => {
       hideDialog();
-      startRestoreHighlight();
+      startCloseTalk();
     };
   }
 
-  function startRestoreHighlight() {
-    setStep("restore");
+  function startCloseTalk() {
+    setStep("restore-talk");
     showRoot(true);
     const dial = document.querySelector("#book .donutpane, #book .v2dial, #book .bookbar");
     placeSpot(rectOf(dial), 8);
-    state.lock = "restore";
-  }
-
-  function startCloseTalk() {
     state.pack = "ch13";
-    showDialog(LINES.ch13[0]);
+    showDialog(LINES.ch13[0], true);
+    state.lock = "restore";
     state.waiting = () => {
       setStep("close-book");
       hideDialog();
@@ -1117,7 +1114,7 @@
   function onPointer(ev) {
     if (!state.active || state.done) return;
     if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen")) return;
-    if (state.lock === "restore" && state.step === "restore" && !state.pack) {
+    if (state.step === "restore" && !state.pack) {
       ev.preventDefault();
       ev.stopPropagation();
       startCloseTalk();
