@@ -517,16 +517,18 @@
     if (e.era === "past") return !!state.past && e.pastId === state.past && onPastSide(e.x, e.y);
     return !onPastSide(e.x, e.y);
   }
-  function propActive(item) {
+  function propActive(item, x, y) {
     if (item.loc !== state.loc) return false;
     if (item.era === "all") return true;
-    if (state.past) return item.era === "past" && item.pastId === state.past;
+    // Past art is only inside the watch wedge. Outside it the present walls stay solid.
+    const pastHere = !!state.past && (x == null || onPastSide(x, y));
+    if (pastHere) return item.era === "past" && item.pastId === state.past;
     return item.era !== "past";
   }
-  function visibleProps() { return PROPS.filter(propActive); }
+  function visibleProps(x, y) { return PROPS.filter((item) => propActive(item, x, y)); }
   function visibleEntities() { return ENTITIES.filter(visible); }
-  function solids() {
-    return visibleProps().filter((p) => p.solid).map(rectOf);
+  function solids(x, y) {
+    return visibleProps(x, y).filter((p) => p.solid).map(rectOf);
   }
   function rectOf(p) {
     if (p.kind === "room" || p.kind === "wall") return { x: p.x, y: p.y, w: p.w, h: p.h };
@@ -1384,7 +1386,7 @@
     const r = 12;
     const L = loc();
     if (x < r || y < r || x > L.w - r || y > L.h - r) return true;
-    for (const b of solids()) if (circleHits(x, y, r, b)) return true;
+    for (const b of solids(x, y)) if (circleHits(x, y, r, b)) return true;
     return false;
   }
   function movePlayer(dx, dy) {
