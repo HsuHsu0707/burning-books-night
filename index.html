@@ -65,8 +65,8 @@
         <div class="help-left">
           <h3 class="help-sub">探索與移動</h3>
           <ul class="controls-list">
-            <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>移動。也可用方向鍵或點選空地移動。</span></li>
-            <li><span class="keys"><kbd>F</kbd></span><span>調查人物、信件或物件。按 F 或 Esc 關閉對話。</span></li>
+            <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>移動。也可用方向鍵。</span></li>
+            <li><span class="keys"><kbd>F</kbd></span><span>調查人物、信件或物件。對話出現時，點擊畫面即可繼續。</span></li>
             <li><span class="keys"><kbd>空白鍵</kbd></span><span>在光圈內放下懷錶，回到原處再按一次收回。</span></li>
             <li><span class="keys"><kbd>Q</kbd><kbd>E</kbd></span><span>轉動懷錶分界。扇形內是過去，外面是現在。</span></li>
             <li><span class="keys"><kbd>Tab</kbd><kbd>M</kbd></span><span>按 Tab 開啟紀錄簿，按 M 查看地圖。</span></li>
@@ -93,7 +93,7 @@
       </div>
       <div class="map-layout">
         <div class="map-frame"><div class="town-fit">
-          <img class="town-img" src="assets/ui/town.jpg" alt="斗南總圖">
+          <img class="town-img" src="assets/ui/dounan_book_map.png" alt="斗南總圖">
           <svg class="townmap" viewBox="0 0 1100 720" role="img" aria-label="斗南示意地圖">
             <rect width="1100" height="720" fill="#e7d3ae"/>
             <g fill="#d7e0c6" stroke="#c3d0b2" stroke-width="1">
@@ -158,36 +158,41 @@
             <text x="40" y="50" fill="#3a2a1c" font-size="16" font-family="WenQuanYi Micro Hei, sans-serif">斗南街略圖</text>
             <text x="40" y="68" fill="#6e5b48" font-size="11" font-family="WenQuanYi Micro Hei, sans-serif">示意重繪，非實測</text>
           </svg>
-          <button type="button" class="pin pin-bare" data-loc="dorm" aria-label="教員宿舍與後院">
+          <button type="button" class="pin" data-loc="sugar" aria-label="糖廠倉庫與甘蔗田">
+            <span class="pin-label">糖廠倉庫與甘蔗田<em class="pin-status" data-status="sugar">線索 0 / 4</em></span>
             <img class="pin-dot" src="assets/ui/pins/pin_1.svg" alt="">
           </button>
-          <button type="button" class="pin pin-bare" data-loc="sugar" aria-label="糖廠倉庫與甘蔗田">
+          <button type="button" class="pin" data-loc="li" aria-label="李家">
+            <span class="pin-label">李家<em class="pin-status" data-status="li">線索 0 / 5</em></span>
             <img class="pin-dot" src="assets/ui/pins/pin_2.svg" alt="">
           </button>
-          <button type="button" class="pin pin-bare" data-loc="li" aria-label="李家">
+          <button type="button" class="pin" data-loc="dorm" aria-label="教員宿舍與後院">
+            <span class="pin-kicker">斗南中學</span>
+            <span class="pin-label">教員宿舍與後院<em class="pin-status" data-status="dorm">線索 0 / 5</em></span>
             <img class="pin-dot" src="assets/ui/pins/pin_3.svg" alt="">
           </button>
-          <button type="button" class="pin pin-bare" data-loc="shimu" aria-label="師母家">
+          <button type="button" class="pin" data-loc="shimu" aria-label="師母家">
+            <span class="pin-label">師母家<em class="pin-status" data-status="shimu">線索 0 / 6　僅限現在</em></span>
             <img class="pin-dot" src="assets/ui/pins/pin_4.svg" alt="">
           </button>
         </div></div>
         <aside class="map-list" aria-label="調查地點">
           <h3>調查地點</h3>
-          <button type="button" class="place-card" data-loc="dorm">
-            <img src="assets/ui/pins/pin_1.svg" alt="">
-            <span><strong>教員宿舍與後院</strong><em class="pin-status" data-status="dorm">線索 0 / 5</em></span>
-          </button>
           <button type="button" class="place-card" data-loc="sugar">
-            <img src="assets/ui/pins/pin_2.svg" alt="">
+            <img src="assets/ui/pins/pin_1.svg" alt="">
             <span><strong>糖廠倉庫與甘蔗田</strong><em class="pin-status" data-status="sugar">線索 0 / 4</em></span>
           </button>
           <button type="button" class="place-card" data-loc="li">
-            <img src="assets/ui/pins/pin_3.svg" alt="">
+            <img src="assets/ui/pins/pin_2.svg" alt="">
             <span><strong>李家</strong><em class="pin-status" data-status="li">線索 0 / 5</em></span>
+          </button>
+          <button type="button" class="place-card" data-loc="dorm">
+            <img src="assets/ui/pins/pin_3.svg" alt="">
+            <span><strong>教員宿舍與後院</strong><em class="pin-status" data-status="dorm">線索 0 / 5</em></span>
           </button>
           <button type="button" class="place-card" data-loc="shimu">
             <img src="assets/ui/pins/pin_4.svg" alt="">
-            <span><strong>師母家</strong><em class="pin-status" data-status="shimu">線索 0 / 5　僅限現在</em></span>
+            <span><strong>師母家</strong><em class="pin-status" data-status="shimu">線索 0 / 6　僅限現在</em></span>
           </button>
         </aside>
       </div>

@@ -121,6 +121,47 @@
     state.lock = null;
   }
 
+  function overlaySpace() {
+    const root = ui.root;
+    const fallbackW = window.innerWidth || 1;
+    const fallbackH = window.innerHeight || 1;
+    if (!root) return { left: 0, top: 0, scaleX: 1, scaleY: 1, width: fallbackW, height: fallbackH };
+    const rootRect = root.getBoundingClientRect();
+    const layoutW = root.clientWidth || root.offsetWidth || fallbackW;
+    const layoutH = root.clientHeight || root.offsetHeight || fallbackH;
+    const scaleX = rootRect.width > 1 && layoutW > 1 ? rootRect.width / layoutW : 1;
+    const scaleY = rootRect.height > 1 && layoutH > 1 ? rootRect.height / layoutH : 1;
+    return {
+      left: rootRect.width > 1 ? rootRect.left : 0,
+      top: rootRect.height > 1 ? rootRect.top : 0,
+      scaleX: scaleX || 1,
+      scaleY: scaleY || 1,
+      width: layoutW,
+      height: layoutH,
+    };
+  }
+
+  function toLocalBox(box) {
+    if (!box) return null;
+    const space = overlaySpace();
+    const left = box.left != null ? box.left : box.x;
+    const top = box.top != null ? box.top : box.y;
+    return {
+      left: (left - space.left) / space.scaleX,
+      top: (top - space.top) / space.scaleY,
+      width: box.width / space.scaleX,
+      height: box.height / space.scaleY,
+    };
+  }
+
+  function toLocalPoint(x, y) {
+    const space = overlaySpace();
+    return {
+      x: (x - space.left) / space.scaleX,
+      y: (y - space.top) / space.scaleY,
+    };
+  }
+
   function clampBookSpot(box) {
     const book = document.getElementById("book");
     if (!book || book.classList.contains("hidden") || !document.body.classList.contains("book-open")) return box;
@@ -146,12 +187,13 @@
   function boxStyle(node, rect, pad) {
     if (!node || !rect) { hideBox(node); return; }
     const p = pad == null ? 10 : pad;
-    const box = clampBookSpot({
-      left: rect.left - p,
-      top: rect.top - p,
+    const padded = clampBookSpot({
+      left: (rect.left != null ? rect.left : rect.x) - p,
+      top: (rect.top != null ? rect.top : rect.y) - p,
       width: rect.width + p * 2,
       height: rect.height + p * 2,
     });
+    const box = toLocalBox(padded);
     node.classList.remove("hidden");
     node.style.left = box.left + "px";
     node.style.top = box.top + "px";
@@ -179,7 +221,7 @@
     const target = ui.spot && !ui.spot.classList.contains("hidden")
       ? { left: parseFloat(ui.spot.style.left) || 0, top: parseFloat(ui.spot.style.top) || 0, width: parseFloat(ui.spot.style.width) || 0, height: parseFloat(ui.spot.style.height) || 0 }
       : null;
-    if (rectsOverlap(rect, target)) {
+    if (rectsOverlap(toLocalBox(rect), target)) {
       hideBox(ui.spotPlayer);
       return;
     }
@@ -205,6 +247,7 @@
 
   function showDragArrow(fromRect, toRect) {
     if (!fromRect || !toRect || !ui.drag) { hideBox(ui.drag); return; }
+    const space = overlaySpace();
     let x1 = fromRect.left + fromRect.width / 2;
     let y1 = fromRect.top + fromRect.height / 2;
     let x2 = toRect.left + toRect.width / 2;
@@ -218,10 +261,19 @@
       y1 = clamp(y1, br.top + pad, br.bottom - pad);
       x2 = clamp(x2, br.left + pad, br.right - pad);
       y2 = clamp(y2, br.top + pad, br.bottom - pad);
-      ui.drag.style.clipPath = "inset(" + Math.max(0, br.top) + "px " + Math.max(0, window.innerWidth - br.right) + "px " + Math.max(0, window.innerHeight - br.bottom) + "px " + Math.max(0, br.left) + "px)";
+      const localBook = toLocalBox({ left: br.left, top: br.top, width: br.width, height: br.height });
+      const right = Math.max(0, space.width - (localBook.left + localBook.width));
+      const bottom = Math.max(0, space.height - (localBook.top + localBook.height));
+      ui.drag.style.clipPath = "inset(" + Math.max(0, localBook.top) + "px " + right + "px " + bottom + "px " + Math.max(0, localBook.left) + "px)";
     } else {
       ui.drag.style.clipPath = "";
     }
+    const start = toLocalPoint(x1, y1);
+    const end = toLocalPoint(x2, y2);
+    x1 = start.x;
+    y1 = start.y;
+    x2 = end.x;
+    y2 = end.y;
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.hypot(dx, dy) || 1;
@@ -232,13 +284,21 @@
     const px = -uy;
     const py = ux;
     ui.drag.classList.remove("hidden");
-    ui.drag.setAttribute("viewBox", "0 0 " + window.innerWidth + " " + window.innerHeight);
+    ui.drag.setAttribute("viewBox", "0 0 " + space.width + " " + space.height);
     ui.drag.innerHTML =
       '<path class="tutor-drag-line" d="M' + x1 + " " + y1 + " L" + hx + " " + hy + '"/>' +
       '<polygon class="tutor-drag-head" points="' +
       x2 + "," + y2 + " " +
       (hx + px * 8) + "," + (hy + py * 8) + " " +
       (hx - px * 8) + "," + (hy - py * 8) + '"/>';
+  }
+
+  function placeArrow(x, y) {
+    const space = overlaySpace();
+    const point = toLocalPoint(x, y);
+    ui.arrow.classList.remove("hidden");
+    ui.arrow.style.left = Math.max(16, Math.min(point.x, space.width - 16)) + "px";
+    ui.arrow.style.top = Math.max(28, Math.min(point.y, space.height - 28)) + "px";
   }
 
   function portraitPack(pack) {
@@ -442,26 +502,148 @@
     };
   }
 
+  function clueScreenRect(ent) {
+    const d = demo();
+    if (!d || !d.worldToScreen || !ent) return null;
+    const pos = d.worldToScreen(ent.x, ent.y);
+    if (!pos || !isFinite(pos.x) || !isFinite(pos.y)) return null;
+    const scale = pos.scale || 1;
+    const w = Math.max(36, (ent._mw || 48) * scale);
+    const h = Math.max(36, (ent._mh || 48) * scale);
+    return { left: pos.x - w / 2, top: pos.y - h / 2, width: w, height: h, x: pos.x, y: pos.y, scale: scale };
+  }
+
+  function clueOnScreen(rect) {
+    if (!rect) return false;
+    return rect.left < window.innerWidth && rect.top < window.innerHeight
+      && rect.left + rect.width > 0 && rect.top + rect.height > 0;
+  }
+
   function pointClue() {
+    const d = demo();
+    const g = game();
+    if (!d || !g || !d.worldToScreen) return;
     const clue = firstSugarClue();
     if (!clue) return;
     state.clueId = clue.id;
     const ent = clueEntity(clue.id) || clue;
+    const rect = clueScreenRect(ent);
+    if (!rect) return;
     showRoot(true);
     ui.mask.classList.remove("solid");
-    const pos = demo().worldToScreen(ent.x, ent.y);
-    const g = game();
-    const player = demo().worldToScreen(g.px, g.py);
-    ui.arrow.classList.remove("hidden");
-    ui.arrow.style.left = Math.max(16, Math.min(pos.x, window.innerWidth - 16)) + "px";
-    ui.arrow.style.top = Math.max(28, Math.min(pos.y - 36, window.innerHeight - 28)) + "px";
-    placeSpot({ left: pos.x - 28, top: pos.y - 28, width: 56, height: 56 }, 8);
-    placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
-    showDragArrow(
-      { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
-      { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
-    );
+    const player = d.worldToScreen(g.px, g.py);
+    placeArrow(rect.x, rect.y - rect.height / 2 - 8);
+    if (clueOnScreen(rect)) {
+      placeSpot({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, 8);
+    } else {
+      hideBox(ui.spot);
+      ui.root.classList.remove("spot-cut");
+    }
+    if (player && isFinite(player.x) && isFinite(player.y)) {
+      placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
+      showDragArrow(
+        { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
+        { left: rect.x - 8, top: rect.y - 8, width: 16, height: 16 }
+      );
+    }
     state.lock = null;
+  }
+
+  function refreshBookSpot() {
+    if (state.step !== "bag" && state.step !== "bag-pick") return;
+    const g = game();
+    if (!g || !g.book) return;
+    const tile = bagTile();
+    const rect = rectOf(tile);
+    if (!rect) return;
+    placeSpot(rect, 8);
+  }
+
+  function scheduleBookSpot() {
+    const tile = bagTile();
+    if (tile && tile.scrollIntoView) tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+    refreshBookSpot();
+    requestAnimationFrame(function () {
+      refreshBookSpot();
+      requestAnimationFrame(refreshBookSpot);
+    });
+  }
+
+  function resyncGuide() {
+    if (!state.active || state.done) return;
+    const g = game();
+    const step = state.step;
+    if (step === "find-clue") {
+      if (!g || g.book || g.screen === "map" || g.dialog) return;
+      pointClue();
+      return;
+    }
+    if (step === "walk-watch") {
+      if (!g || g.book || g.screen === "map" || g.dialog) return;
+      pointWatch();
+      return;
+    }
+    if ((step === "bag" || step === "bag-pick") && g && g.book) {
+      refreshBookSpot();
+      return;
+    }
+    if (step === "map-count") {
+      const card = document.querySelector('#screen-map .place-card[data-loc="sugar"]');
+      const status = document.querySelector('#screen-map .pin-status[data-status="sugar"]');
+      placeSpot(rectOf(card) || rectOf(status), 10);
+      return;
+    }
+    if (step === "map-pick") {
+      const card = document.querySelector('#screen-map .place-card[data-loc="sugar"]');
+      const pin = document.querySelector('#screen-map .pin[data-loc="sugar"]');
+      placeSpot(rectOf(card) || rectOf(pin), 10);
+      if (pin) placeSpotB(rectOf(pin), 8);
+      return;
+    }
+    if (step === "open-book") {
+      placeSpot(rectOf(visibleOpenBookBtn()), 8);
+      return;
+    }
+    if (step === "bag-key") {
+      placeSpot(rectOf(keywordNode()), 8);
+      return;
+    }
+    if (step === "to-people") {
+      placeSpot(rectOf(document.querySelector('#book [data-tab="people"]')), 8);
+      return;
+    }
+    if (step === "people" || step === "drop-key") {
+      guideKeywordDrop();
+      return;
+    }
+    if (step === "to-soup") {
+      placeSpot(rectOf(document.querySelector('#book [data-tab="soup"]')), 8);
+      return;
+    }
+    if (step === "drop-name") {
+      guideNameDrop();
+      return;
+    }
+    if (step === "rel-line") {
+      guideRelLine();
+      return;
+    }
+    if (step === "restore" || step === "restore-talk") {
+      const dial = document.querySelector("#book .donutpane, #book .v2dial, #book .bookbar");
+      placeSpot(rectOf(dial), 8);
+      return;
+    }
+    if (step === "close-book") {
+      placeSpot(rectOf(document.getElementById("book-close")), 8);
+    }
+  }
+
+  function scheduleResync() {
+    resyncGuide();
+    requestAnimationFrame(function () {
+      resyncGuide();
+      requestAnimationFrame(resyncGuide);
+    });
   }
 
   function clearWorldGuide() {
@@ -470,7 +652,7 @@
     hideBox(ui.drag);
   }
 
-  // 圖三：找到教學線索時，先把線索框壓暗、教學對話留在下方；對話讀完才亮出線索框，且只留「翻開紀錄簿」
+  // 找到教學線索時，線索框保持清楚；對話結束前鎖住其他按鈕，且只留「翻開紀錄簿」
   function clueDlg() { return document.getElementById("dialog"); }
   function hideClueClose() {
     const d = clueDlg();
@@ -531,15 +713,14 @@
   function startBagGuide() {
     setStep("bag");
     showRoot(true);
-    const tile = bagTile();
-    placeSpot(rectOf(tile), 8);
     state.lock = "bag-pick";
     state.pack = "ch9-open";
     showDialog(LINES.ch9[0], true);
+    scheduleBookSpot();
     state.waiting = () => {
       setStep("bag-pick");
       hideDialog();
-      placeSpot(rectOf(bagTile()), 8);
+      scheduleBookSpot();
       state.lock = "bag-pick";
     };
   }
@@ -778,9 +959,7 @@
     ui.mask.classList.remove("solid");
     placeSpot({ left: pos.x - 30, top: pos.y - 30, width: 60, height: 60 }, 10);
     placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
-    ui.arrow.classList.remove("hidden");
-    ui.arrow.style.left = Math.max(16, Math.min(pos.x, window.innerWidth - 16)) + "px";
-    ui.arrow.style.top = Math.max(28, Math.min(pos.y - 40, window.innerHeight - 28)) + "px";
+    placeArrow(pos.x, pos.y - 40);
     showDragArrow(
       { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
       { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
@@ -965,25 +1144,19 @@
         advanceDialog();
         return;
       }
-      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns"))) return;
-      if (ev.target.closest && (ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view"))) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        return;
-      }
-      if (ev.target.closest && ev.target.closest("#tutor-mask, #tutor")) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        advanceDialog();
-      }
+      if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #dlg-buttons button, #book button, #book .tile, #book-close, #btn-book")) return;
+      if ((state.lock === "map-pick" || state.step === "map-pick") && allowed(ev)) return;
+      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view"))) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      advanceDialog();
       return;
     }
     if (state.pack && movingStep()) {
-      if (ev.target.closest && ev.target.closest("#tutor-dialog")) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        advanceDialog();
-      }
+      if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #dlg-buttons button, #btn-book, #book-close")) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      advanceDialog();
       return;
     }
     if (!allowed(ev)) {
@@ -1043,6 +1216,14 @@
       ev.stopImmediatePropagation();
       beginOpening();
     }, true);
+    window.addEventListener("resize", scheduleResync);
+    document.addEventListener("fullscreenchange", scheduleResync);
+    document.addEventListener("webkitfullscreenchange", scheduleResync);
+    document.addEventListener("scroll", scheduleResync, true);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", scheduleResync);
+      window.visualViewport.addEventListener("scroll", scheduleResync);
+    }
     document.getElementById("btn-back-title").addEventListener("click", () => {
       if (!state.active || state.done) return;
       resetToCover();
@@ -1105,6 +1286,7 @@
       hideBox(ui.spotPlayer);
     }
     if (state.step === "find-clue" && !overlayOpen) pointClue();
+    if ((state.step === "bag" || state.step === "bag-pick") && g.book) refreshBookSpot();
     if (state.step === "drop-key") guideKeywordDrop();
     if (state.step === "drop-name" && !state.pack) guideNameDrop();
     if (state.step === "rel-line") guideRelLine();
@@ -1213,6 +1395,12 @@
       if (state.step === "place-watch" || state.step === "walk-watch") afterWatchOpen();
     },
     skip: skip,
+    syncWorld: function () {
+      if (!state.active || state.done) return;
+      const g = game();
+      if (!g || g.book || g.screen === "map" || g.dialog) return;
+      if (state.step === "find-clue") pointClue();
+    },
     state: state,
   };
 
