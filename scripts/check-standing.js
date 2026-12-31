@@ -41,8 +41,9 @@ function rectOf(p) {
 function hits(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
+const CHAR_SCALE = 1.5;
 function foot(e) {
-  return { x: e.x - 14, y: e.y - 4, w: 28, h: 14 };
+  return { x: e.x - 14 * CHAR_SCALE, y: e.y - 4 * CHAR_SCALE, w: 28 * CHAR_SCALE, h: 14 * CHAR_SCALE };
 }
 function activeProp(p, e) {
   if (p.loc !== e.loc || !p.solid) return false;
@@ -77,7 +78,7 @@ for (const e of people) {
     const onStool = STOOLS.some((stool) => hits(f, stool));
     if (!onStool) blockers.push("seated reader is not on a cushion");
   }
-  const near = { x: f.x - 6, y: f.y - 6, w: f.w + 12, h: f.h + 12 };
+  const near = { x: f.x - 6 * CHAR_SCALE, y: f.y - 6 * CHAR_SCALE, w: f.w + 12 * CHAR_SCALE, h: f.h + 12 * CHAR_SCALE };
   for (const p of D.PROPS) {
     if (!activeProp(p, e)) continue;
     if (hits(near, rectOf(p)) && !hits(f, rectOf(p))) blockers.push("too close to wall " + p.x + "," + p.y);
@@ -91,7 +92,7 @@ for (let i = 0; i < people.length; i++) {
     const a = people[i];
     const b = people[j];
     if (a.loc !== b.loc || (a.era || "past") !== (b.era || "past") || (a.pastId || null) !== (b.pastId || null)) continue;
-    if (Math.hypot(a.x - b.x, a.y - b.y) < 36) {
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 36 * CHAR_SCALE) {
       const line = a.id + " overlaps " + b.id;
       fails.push(line);
       rows.push(line);

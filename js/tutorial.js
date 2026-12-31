@@ -540,7 +540,8 @@
       ui.root.classList.remove("spot-cut");
     }
     if (player && isFinite(player.x) && isFinite(player.y)) {
-      placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
+      const cs = (d && d.charScale) || 1.5;
+      placePlayer({ left: player.x - 26 * cs, top: player.y - 42 * cs, width: 52 * cs, height: 70 * cs }, 10);
       showDragArrow(
         { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
         { left: rect.x - 8, top: rect.y - 8, width: 16, height: 16 }
@@ -955,7 +956,8 @@
     showRoot(true);
     ui.mask.classList.remove("solid");
     placeSpot({ left: pos.x - 30, top: pos.y - 30, width: 60, height: 60 }, 10);
-    placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
+    const cs = (d && d.charScale) || 1.5;
+    placePlayer({ left: player.x - 26 * cs, top: player.y - 42 * cs, width: 52 * cs, height: 70 * cs }, 10);
     placeArrow(pos.x, pos.y - 40);
     showDragArrow(
       { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },

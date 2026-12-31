@@ -10,6 +10,8 @@
   const SHOT = params.get("shot");
   const DEBUG = params.has("debug");
   const REACH = 88;
+  const CHAR_SCALE = 1.5;
+  const PLAYER_RADIUS = 12 * CHAR_SCALE;
   const SWEEP = 160 * Math.PI / 180;
   const SPOT = 58;
 
@@ -1396,9 +1398,16 @@
     return dx * dx + dy * dy < cr * cr;
   }
   function blocked(x, y) {
-    const r = 12;
+    const r = PLAYER_RADIUS;
     const L = loc();
+    if (!L) return true;
     if (x < r || y < r || x > L.w - r || y > L.h - r) return true;
+    // Keep the scaled sprite inside the painted scene so an edge walk stays on screen.
+    const B = cameraBounds();
+    const padX = 28;
+    const padTop = 80;
+    const padBot = 40;
+    if (x < B.x + padX || x > B.x + B.w - padX || y < B.y + padTop || y > B.y + B.h - padBot) return true;
     for (const b of solids(x, y)) if (circleHits(x, y, r, b)) return true;
     return false;
   }
@@ -1480,17 +1489,26 @@
     return { w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight };
   }
   const CAMERA_ZOOM = 1.5;
+  function cameraBounds() {
+    const L = loc();
+    if (!L) return { x: 0, y: 0, w: 1, h: 1 };
+    return L.view || { x: 0, y: 0, w: L.w, h: L.h };
+  }
+  function clampCamAxis(pos, start, size, viewSize) {
+    if (viewSize >= size) return start + (size - viewSize) / 2;
+    return Math.max(start, Math.min(pos, start + size - viewSize));
+  }
   function cameraTarget() {
     const view = viewSize();
     const L = loc() || { w: view.w, h: view.h };
-    const cover = Math.max(1, view.w / Math.max(1, L.w), view.h / Math.max(1, L.h));
-    const scale = cover * CAMERA_ZOOM;
+    const bounds = cameraBounds();
+    const plateCover = Math.max(1, view.w / Math.max(1, L.w), view.h / Math.max(1, L.h));
+    const fill = Math.max(view.w / Math.max(1, bounds.w), view.h / Math.max(1, bounds.h));
+    const scale = Math.max(fill, plateCover * CAMERA_ZOOM);
     const viewW = view.w / scale;
     const viewH = view.h / scale;
-    let x = state.px - viewW / 2;
-    let y = state.py - viewH / 2;
-    x = Math.max(0, Math.min(x, Math.max(0, L.w - viewW)));
-    y = Math.max(0, Math.min(y, Math.max(0, L.h - viewH)));
+    const x = clampCamAxis(state.px - viewW / 2, bounds.x, bounds.w, viewW);
+    const y = clampCamAxis(state.py - viewH / 2, bounds.y, bounds.h, viewH);
     return { x, y, w: viewW, h: viewH, scale, viewW: view.w, viewH: view.h };
   }
   function followCamera(dt) {
@@ -1507,12 +1525,11 @@
     camFollow.x += (target.x - camFollow.x) * k;
     camFollow.y += (target.y - camFollow.y) * k;
     camFollow.scale += (target.scale - camFollow.scale) * k;
-    const L = loc();
-    if (!L) return;
+    const bounds = cameraBounds();
     const viewW = target.viewW / camFollow.scale;
     const viewH = target.viewH / camFollow.scale;
-    camFollow.x = Math.max(0, Math.min(camFollow.x, Math.max(0, L.w - viewW)));
-    camFollow.y = Math.max(0, Math.min(camFollow.y, Math.max(0, L.h - viewH)));
+    camFollow.x = clampCamAxis(camFollow.x, bounds.x, bounds.w, viewW);
+    camFollow.y = clampCamAxis(camFollow.y, bounds.y, bounds.h, viewH);
   }
   function camera() {
     const target = cameraTarget();
@@ -1520,9 +1537,9 @@
     const scale = camFollow.scale || target.scale;
     const viewW = target.viewW / scale;
     const viewH = target.viewH / scale;
-    const L = loc() || { w: viewW, h: viewH };
-    let x = Math.max(0, Math.min(camFollow.x, Math.max(0, L.w - viewW)));
-    let y = Math.max(0, Math.min(camFollow.y, Math.max(0, L.h - viewH)));
+    const bounds = cameraBounds();
+    const x = clampCamAxis(camFollow.x, bounds.x, bounds.w, viewW);
+    const y = clampCamAxis(camFollow.y, bounds.y, bounds.h, viewH);
     return { x, y, w: viewW, h: viewH, scale, viewW: target.viewW, viewH: target.viewH };
   }
 
@@ -1697,7 +1714,7 @@
       ctx.strokeStyle = "rgba(143,47,44,0.85)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, 20, 0, Math.PI * 2);
+      ctx.arc(e.x, e.y, 20 * CHAR_SCALE, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -1773,39 +1790,40 @@
   function drawActor(e) {
     const img = spriteFor(e);
     if (imgReady(img)) {
-      const h = (e.sit ? 48 : 56) * (e.scale || 1);
+      const h = (e.sit ? 48 : 56) * (e.scale || 1) * CHAR_SCALE;
       const w = h * img.width / img.height;
+      const foot = 10 * CHAR_SCALE;
       ctx.save();
       ctx.translate(e.x, e.y);
       if (e.dim) {
         ctx.fillStyle = "rgba(20,16,12,0.5)";
         ctx.beginPath();
-        ctx.ellipse(0, 6, 26, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 6 * CHAR_SCALE, 26 * CHAR_SCALE, 14 * CHAR_SCALE, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.fillStyle = "rgba(0,0,0,0.28)";
       ctx.beginPath();
-      ctx.ellipse(0, 8, 12, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 8 * CHAR_SCALE, 12 * CHAR_SCALE, 5 * CHAR_SCALE, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(img, -w / 2, -h + 10, w, h);
+      ctx.drawImage(img, -w / 2, -h + foot, w, h);
       if (e.reachArm) {
         const arm = { n: [0, -22], s: [0, 18], e: [18, -2], w: [-18, -2], sw: [-16, 16], grab: [-20, 16] }[e.reachArm] || [0, 16];
         ctx.strokeStyle = "#8a7048";
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 5 * CHAR_SCALE;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(8, -18);
-        ctx.lineTo(arm[0], arm[1]);
+        ctx.moveTo(8 * CHAR_SCALE, -18 * CHAR_SCALE);
+        ctx.lineTo(arm[0] * CHAR_SCALE, arm[1] * CHAR_SCALE);
         ctx.stroke();
         ctx.fillStyle = "#e4c2a4";
         ctx.beginPath();
-        ctx.arc(arm[0], arm[1], 4.5, 0, Math.PI * 2);
+        ctx.arc(arm[0] * CHAR_SCALE, arm[1] * CHAR_SCALE, 4.5 * CHAR_SCALE, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
       return;
     }
-    const sc = e.scale || 1;
+    const sc = (e.scale || 1) * CHAR_SCALE;
     ctx.save();
     ctx.translate(e.x, e.y);
     if (e.dim) {
@@ -1878,21 +1896,22 @@
   function drawSilhouette(e) {
     const img = spriteFor(e);
     if (imgReady(img)) {
-      const h = state.revealed.has(e.id) ? 58 : 84;
+      const h = (state.revealed.has(e.id) ? 58 : 84) * CHAR_SCALE;
       const w = h * img.width / img.height;
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.fillStyle = "rgba(0,0,0,0.3)";
       ctx.beginPath();
-      ctx.ellipse(0, 10, 16, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 10 * CHAR_SCALE, 16 * CHAR_SCALE, 6 * CHAR_SCALE, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(img, -w / 2, -h + 12, w, h);
+      ctx.drawImage(img, -w / 2, -h + 12 * CHAR_SCALE, w, h);
       ctx.restore();
       return;
     }
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.rotate(e.lean || 0);
+    ctx.scale(CHAR_SCALE, CHAR_SCALE);
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.beginPath();
     ctx.ellipse(0, 10, 16, 6, -e.lean || 0, 0, Math.PI * 2);
@@ -1934,22 +1953,23 @@
   function drawPlayer() {
     const pimg = playerFrame();
     if (imgReady(pimg)) {
-      const h = 60;
+      const h = 60 * CHAR_SCALE;
       const w = h * pimg.width / pimg.height;
-      const bob = state.moving ? Math.sin(time * 10) * 1.4 : 0;
+      const bob = state.moving ? Math.sin(time * 10) * 1.4 * CHAR_SCALE : 0;
       ctx.save();
       ctx.translate(state.px, state.py + bob);
       ctx.fillStyle = "rgba(0,0,0,0.28)";
       ctx.beginPath();
-      ctx.ellipse(0, 8, 14, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 8 * CHAR_SCALE, 14 * CHAR_SCALE, 5 * CHAR_SCALE, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(pimg, -w / 2, -h + 10, w, h);
+      ctx.drawImage(pimg, -w / 2, -h + 10 * CHAR_SCALE, w, h);
       ctx.restore();
       return;
     }
-    const bob = state.moving ? Math.sin(time * 10) * 1.4 : 0;
+    const bob = state.moving ? Math.sin(time * 10) * 1.4 * CHAR_SCALE : 0;
     ctx.save();
     ctx.translate(state.px, state.py + bob);
+    ctx.scale(CHAR_SCALE, CHAR_SCALE);
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.beginPath();
     ctx.ellipse(0, 8, 14, 6, 0, 0, Math.PI * 2);
@@ -1981,12 +2001,14 @@
     const show = hot || e.kind === "person" || e.kind === "talk" || e.kind === "note" || e.kind === "mark" || e.kind === "silhouette";
     if (!show) return;
     const text = displayName(e);
-    ctx.font = "13px 'WenQuanYi Micro Hei', sans-serif";
+    const fontPx = Math.round(13 * CHAR_SCALE);
+    ctx.font = fontPx + "px 'WenQuanYi Micro Hei', sans-serif";
     const w = ctx.measureText(text).width;
+    const labelTop = e.y + 16 * CHAR_SCALE;
     ctx.fillStyle = hot ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.78)";
-    ctx.fillRect(e.x - w / 2 - 4, e.y + 14, w + 8, 16);
+    ctx.fillRect(e.x - w / 2 - 4 * CHAR_SCALE, labelTop, w + 8 * CHAR_SCALE, 16 * CHAR_SCALE);
     ctx.fillStyle = "#2a2118";
-    ctx.fillText(text, e.x - w / 2, e.y + 26);
+    ctx.fillText(text, e.x - w / 2, labelTop + 12 * CHAR_SCALE);
   }
   function drawRange(w, strong) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 2.4);
@@ -2143,7 +2165,7 @@
     ];
     for (const e of ENTITIES) {
       if (e.kind !== "person" && e.kind !== "silhouette" && e.kind !== "talk") continue;
-      const foot = { x: e.x - 14, y: e.y - 4, w: 28, h: 14 };
+      const foot = { x: e.x - 14 * CHAR_SCALE, y: e.y - 4 * CHAR_SCALE, w: 28 * CHAR_SCALE, h: 14 * CHAR_SCALE };
       const era = e.era === "present" ? "present" : "past";
       for (const p of PROPS) {
         if (p.loc !== e.loc || !p.solid) continue;
@@ -3009,7 +3031,7 @@
   const problems = selfCheck();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
-    dialogueVisible,
+    dialogueVisible, charScale: CHAR_SCALE,
     blocked, camera, showScreen, openBook, closeBook, askSubmit, showSubmit, playEndingCinema, toast, toastPara,
     get CLUES() { return CLUES; }, get PARAS() { return PARAS; }, get RELS() { return RELS; }, get PEOPLE() { return PEOPLE; },
     get LOCS() { return LOCS; }, get ENTITIES() { return ENTITIES; },
