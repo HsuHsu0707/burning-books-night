@@ -77,7 +77,7 @@ body.v2 #book { z-index: 14; }
 body.v2.book-open .ppt-stage { z-index: 40; }
 body.v2 #dialog { z-index: 200; }
 body.v2 #coach { z-index: 23; }
-body.v2 #submit-view { z-index: 24; }
+body.v2 #submit-view { z-index: 140; }
 body.v2 #toast { z-index: 110; }
 body.v2 #flash { z-index: 26; }
 body.v2 .ppt-chrome-frame { z-index: 3; }
@@ -318,7 +318,7 @@ body.v2 #screen-map.on {
 @media (max-width: 1400px), (max-height: 800px) {
   body.v2 #screen-map.on { padding-top: 58px; }
   body.v2 #screen-map .map-head h2 { font-size: 34px; }
-  body.v2 #screen-map .map-lead { font-size: 15px; }
+  body.v2 #screen-map .map-lead { font-size: 20px; }
 }
 body.v2 .map-wrap {
   width: min(1680px, 96vw);
@@ -334,7 +334,7 @@ body.v2 .map-head h2 {
   background: linear-gradient(100deg, #b66b20, #fff6bb 14%, #dc9130 28%, #ffffd9 40%, #f9c76b 52%, #b76d24 66%, #ffe996 80%, #fffbca 90%, #c48127);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-body.v2 .map-lead { margin: 4px 0 0; color: #ffedc5; font-family: "Noto Sans TC", sans-serif; font-size: 18px; }
+body.v2 .map-lead { margin: 4px 0 0; color: #ffedc5; font-family: "Noto Sans TC", sans-serif; font-size: 22px; }
 body.v2 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: stretch; flex: 1; min-height: 0; }
 body.v2 .map-frame { aspect-ratio: auto; background: none; box-shadow: none; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
 body.v2 .town-fit { aspect-ratio: 1344 / 756; }
@@ -729,7 +729,7 @@ body[data-screen="map"] #tutor-spot-player {
   border: 1px solid rgba(201, 154, 78, 0.55);
   padding: 6px 12px; letter-spacing: 0.12em; font-size: 13px;
 }
-#tutor-text { margin: 0; font-size: 22px; line-height: 1.55; color: #261e18; }
+#tutor-text { margin: 0; font-size: 26px; line-height: 1.5; color: #261e18; }
 #tutor-text .tutor-key { color: #9b1c1c; font-weight: 700; }
 
 #envelope-stage {
@@ -764,7 +764,7 @@ body[data-screen="map"] #tutor-spot-player {
 }
 
 #end-cinema {
-  position: fixed; inset: 0; z-index: 70;
+  position: fixed; inset: 0; z-index: 150;
   display: grid; place-items: center;
   background: #050303; color: #f6e7c4;
   padding: 56px 32px 96px;
@@ -779,7 +779,28 @@ body[data-screen="map"] #tutor-spot-player {
 }
 #end-cinema-text .keep-phrase { white-space: nowrap; }
 #end-cinema-text.on { opacity: 1; }
-#end-cinema-actions { position: absolute; left: 0; right: 0; bottom: 36px; justify-content: center; }
+#end-cinema-actions { position: absolute; left: 0; right: 0; bottom: 36px; justify-content: center; gap: 18px; }
+body.v2 #submit-view .submit-actions button,
+#submit-view .submit-actions button {
+  min-width: 280px;
+  min-height: 84px;
+  font-size: 30px;
+  padding: 16px 36px;
+  letter-spacing: 0.16em;
+}
+body.v2 #end-cinema-actions button,
+#end-cinema-actions button {
+  min-width: 280px;
+  min-height: 84px;
+  font-size: 30px;
+  padding: 16px 40px;
+  letter-spacing: 0.12em;
+}
+body:has(#submit-view:not(.hidden)) #btn-fullscreen,
+body:has(#end-cinema:not(.hidden)) #btn-fullscreen {
+  visibility: hidden;
+  pointer-events: none;
+}
 
 /* Detective dialogue: portrait, nameplate, ink-cloud box, continue arrow */
 #dialog, #tutor-dialog {
@@ -817,11 +838,18 @@ body.v2 #dialog { z-index: 200; }
 #dialog .dlg-panel, #tutor-dialog .dlg-panel {
   position: relative;
   z-index: 2;
-  min-height: 168px;
-  padding: 34px 78px 42px 86px;
+  min-height: 188px;
+  padding: 36px 78px 44px 86px;
   background: url("../assets/ui/dialog/dialog_box.png") center / 100% 100% no-repeat;
   color: #261e18;
   box-shadow: none;
+}
+#dlg-text, #tutor-text {
+  background: rgba(248, 240, 222, 0.94);
+  padding: 10px 14px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 #dialog.has-portrait .dlg-panel, #tutor-dialog .dlg-panel { padding-left: 118px; }
 #dialog .who, #tutor-who {
@@ -926,7 +954,7 @@ body.tutor-on.book-open #tutor-dialog.no-portrait .dlg-panel {
   padding-left: 56px;
 }
 body.tutor-on.book-open #tutor-text {
-  font-size: 18px;
+  font-size: 24px;
   line-height: 1.45;
 }
 body.dialog-open:not([data-tutor="open-book"]) #hud button,
@@ -972,19 +1000,22 @@ body.clue-with-dialog #dialog.clue-inspect .clue-photo {
   width: 112px;
   height: 112px;
 }
-body.book-short #book.ledger .pcard.v2card { padding: 6px 8px 6px; gap: 3px; min-height: 0; }
-body.book-short #book.ledger .pcard.v2card .goldface { width: 42px; height: 42px; }
-body.book-short #book.ledger .pcard.v2card h3 { font-size: 16px; }
-body.book-short #book.ledger .pcard.v2card .bio { -webkit-line-clamp: 1; font-size: 11px; }
-body.book-short #book.ledger .pcard.v2card .pslots { gap: 2px; }
-body.book-short #book.ledger .pcard.v2card .slotline { font-size: 12px; }
+body.book-short #book.ledger .pcard.v2card { padding: 4px 8px 5px; gap: 2px; min-height: 0; overflow: hidden; }
+body.book-short #book.ledger .pcard.v2card .goldface { width: 36px; height: 36px; }
+body.book-short #book.ledger .pcard.v2card h3 { font-size: 20px; margin: 0; padding-bottom: 1px; }
+body.book-short #book.ledger .pcard.v2card .bio { -webkit-line-clamp: 2; font-size: 15px; line-height: 1.25; min-height: 2.5em; }
+body.book-short #book.ledger .pcard.v2card .pslots { gap: 2px; margin-top: auto; }
+body.book-short #book.ledger .pcard.v2card .slotline { font-size: 15px; }
 body.book-short #book.ledger .pcard.v2card .slot,
 body.book-short #book.ledger .pcard.v2card .filled {
-  min-height: 20px;
+  min-height: 22px;
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: 15px;
 }
-body.book-short #book.ledger .v2sheet .people-grid { gap: 6px; }
+body.book-short #book.ledger .v2sheet .people-grid { gap: 6px; grid-auto-rows: minmax(0, 1fr); height: 100%; min-height: 0; }
+body.book-short #book.ledger .v2sheet .colscroll { overflow: hidden; }
+body.book-short #book.ledger .v2pool { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+body.book-short #book.ledger .v2pool .chip { padding: 5px 12px; font-size: 17px; }
 body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 
 @media (max-width: 980px) {
@@ -1003,6 +1034,18 @@ body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 /* 教學線索剛找到時，線索框保持清楚可讀；對話結束前鎖住其他按鈕 */
 body.v2 #dialog.clue-inspect.clue-pending { z-index: 210; pointer-events: none; }
 body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
+@media (max-height: 800px) {
+  #dialog.clue-inspect { bottom: 8px; max-height: calc(100vh - 16px); }
+  #dialog.clue-inspect .dlg-panel {
+    min-height: 0;
+    max-height: calc(100vh - 16px);
+    padding: 18px 48px 22px 52px;
+  }
+  #dialog.clue-inspect .clue-photo { width: 72px; height: 72px; margin-bottom: 4px; }
+  #dialog .poem-vertical, .detail .poem-vertical { height: 7.6em; margin: 4px auto; }
+  #dialog .code-line, .detail .code-line { font-size: 18px; }
+  #dialog.clue-inspect #dlg-text { padding: 8px 10px; }
+}
 
 /* 圖一：教學對話時，人物檔案皮革背景往下延長，蓋住下方花紋，外框線留在上面 */
 body.v2.tutor-on.book-open.dialog-open::before {

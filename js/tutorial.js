@@ -26,7 +26,7 @@
     ch7b: ["那裡好像有線索，去看一下吧"],
     ch8: [
       "找到的線索會收錄到紀錄簿裡",
-      "點開打開紀錄簿",
+      "打開紀錄簿",
     ],
     ch9: [
       "可以點選紀錄本查看線索",
@@ -748,7 +748,7 @@
   function keywordTargets() {
     const d = demo();
     const clue = d.CLUES.find((c) => c.id === state.clueId) || tutorialClue();
-    const chip = [...document.querySelectorAll("#book .chip[data-payload]")].find((n) => n.dataset.payload === "kw:" + clue.keyword);
+    const chip = [...document.querySelectorAll("#book .chip[data-payload]")].find((n) => n.dataset.payload === "kw:" + clue.id || n.dataset.payload === "kw:" + clue.keyword);
     const slot = document.querySelector('#book .slot[data-person="' + clue.person + '"][data-field="' + clue.field + '"]');
     const card = [...document.querySelectorAll("#book .pcard")].find((n) => {
       const title = n.querySelector("h3");
@@ -1143,7 +1143,7 @@
       }
       if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #dlg-buttons button, #book button, #book .tile, #book-close, #btn-book")) return;
       if ((state.lock === "map-pick" || state.step === "map-pick") && allowed(ev)) return;
-      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view"))) return;
+      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, .sidebtns, #view"))) return;
       ev.preventDefault();
       ev.stopPropagation();
       advanceDialog();
@@ -1197,7 +1197,7 @@
     document.addEventListener("pointerdown", (ev) => {
       if (!state.active || state.done) return;
       if (ev.target.closest && ev.target.closest("#tutor-skip, #tutor-dialog, #btn-fullscreen")) return;
-      if (state.pack && ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view")) {
+      if (state.pack && ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, .sidebtns, #view")) {
         ev.preventDefault();
         ev.stopPropagation();
         return;
@@ -1260,12 +1260,12 @@
         // Keep the Q/E lesson open so the split can rotate in view; the player continues by clicking the dialog.
         return;
       }
-      if (state.step === "qe" && (ev.code === "KeyF" || ev.code === "KeyG" || ev.code === "Tab" || ev.code === "KeyM" || ev.code === "Space")) {
+      if (state.step === "qe" && (ev.code === "KeyF" || ev.code === "Tab" || ev.code === "KeyM" || ev.code === "Space")) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
         return;
       }
-      if ((state.pack || (game() && game().dialog)) && (ev.code === "KeyG" || ev.code === "Tab" || ev.code === "KeyM")) {
+      if ((state.pack || (game() && game().dialog)) && (ev.code === "Tab" || ev.code === "KeyM")) {
         if (!(state.lock === "open-book" && ev.code === "Tab")) {
           ev.preventDefault();
           ev.stopImmediatePropagation();

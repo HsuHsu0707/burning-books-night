@@ -95,7 +95,6 @@ body.v2 .sidebtns button {
   background: linear-gradient(180deg, #4a2a1d, #2c1710); color: var(--v2-cream); border: 1px solid #c99a4e; font-weight: 700;
 }
 body.v2 .sidebtns #btn-book { background: linear-gradient(180deg, #a9372a, #88271e 55%, #5e170f); }
-body.v2 #btn-render [data-mode].on { color: var(--v2-gold); }
 body.v2 .hintbar { background: rgba(36,12,8,0.82); color: #f0d9a8; border-top: 1px solid #c99a4e; bottom: 54px; }
 body.v2 .prompt { background: rgba(36,12,8,0.88); color: var(--v2-cream); border: 1px solid #c99a4e; }
 body.v2 #btn-watch {
@@ -112,7 +111,7 @@ body.v2 #book.ledger nav button { background: linear-gradient(180deg, #4a2a1d, #
 body.v2 #book.ledger nav button.active { background: var(--v2-goldgrad); color: var(--v2-ink); border-color: #fff3cf; }
 body.v2 #book.ledger #book-close { background: linear-gradient(180deg, #4a2a1d, #2c1710); }
 body.v2 #btn-submit { background: linear-gradient(180deg, #a9372a, #88271e 55%, #5e170f); color: var(--v2-cream); border: 1px solid #e2b764; font-weight: 700; }
-body.v2 #coach .card, body.v2 #submit-view > * { background: url("../assets/ui/paper.jpg") center/cover; color: var(--v2-ink); box-shadow: var(--v2-frame); }
+body.v2 #coach .card, body.v2 #submit-view > article { background: url("../assets/ui/paper.jpg") center/cover; color: var(--v2-ink); box-shadow: var(--v2-frame); }
 
 /* ===== PDF 核對修補（燒書之夜_UI介面設計規劃） ===== */
 /* 按鈕：PDF 第 11 頁，四角金色菱形飾角 */
@@ -235,7 +234,7 @@ body.v2 .v2pool h3 { margin: 0; flex: none; color: var(--v2-gold); font-size: 17
 body.v2 .v2pool h3::before { content: "✦ "; color: #d9a24a; }
 body.v2 .v2pool .pool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0; }
 body.v2 .v2pool .empty { color: #cbb892; margin: 0; }
-body.v2 #book.ledger .v2pool .chip { margin: 0; padding: 7px 16px; border-radius: 8px; font-weight: 700; letter-spacing: 0.08em;
+body.v2 #book.ledger .v2pool .chip { margin: 0; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 18px; letter-spacing: 0.08em;
   background: linear-gradient(180deg, #fbf0d2, #ecd7a6); border: 2px solid #d9a24a; box-shadow: 0 0 0 1px #5a2d16, inset 0 1px 0 #fff8e0, 0 2px 5px rgba(0,0,0,0.4); }
 body.v2 #book.ledger .v2pool .chip.namechip { border: 2px solid #e8c072; box-shadow: 0 0 0 1px #2a120c, inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 5px rgba(0,0,0,0.4); min-width: 86px; text-align: center; }
 body.v2 .poolhint { color: #e7d3aa; font-size: 14px; margin-left: 8px; }
@@ -254,12 +253,13 @@ body.v2 .pcard.v2card::after { content: ""; position: absolute; inset: 5px; bord
     radial-gradient(circle at 0 100%, #c99a4e 0 4px, transparent 5px), radial-gradient(circle at 100% 100%, #c99a4e 0 4px, transparent 5px); }
 body.v2 .pcard.v2card .phead { display: flex; gap: 10px; align-items: center; }
 body.v2 .pcard.v2card .pinfo { min-width: 0; }
-body.v2 .pcard.v2card h3 { font-size: 21px; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(160,110,50,0.6); }
-body.v2 .pcard.v2card .bio { margin: 0; -webkit-line-clamp: 3; font-size: 12px; color: #4b3424; }
+body.v2 .pcard.v2card h3 { font-size: 24px; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(160,110,50,0.6); }
+body.v2 .pcard.v2card .bio { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 15px; line-height: 1.35; min-height: 4.05em; color: #4b3424; }
+body.v2 .pcard.v2card .bio-hidden { letter-spacing: 0.28em; color: #5c4332; font-size: 18px; filter: blur(0.2px); }
 body.v2 .pcard.v2card .pslots { display: flex; flex-direction: column; gap: 5px; margin-top: auto; flex: none; }
-body.v2 .pcard.v2card .slotline { grid-template-columns: 2.8em 1fr; margin: 0; font-size: 14px; }
+body.v2 .pcard.v2card .slotline { grid-template-columns: 2.8em 1fr; margin: 0; font-size: 16px; }
 body.v2 .pcard.v2card .slotline > span { color: #3a2418; font-weight: 700; }
-body.v2 .pcard.v2card .slot { min-height: 28px; padding: 3px 8px; font-size: 13px; background: rgba(255,250,235,0.55); border: 1px dashed #a4834f; border-radius: 3px; color: #8a7360; text-align: center; }
+body.v2 .pcard.v2card .slot { min-height: 32px; padding: 4px 8px; font-size: 15px; background: rgba(255,250,235,0.55); border: 1px dashed #a4834f; border-radius: 3px; color: #8a7360; text-align: center; }
 body.v2 .web { background: linear-gradient(180deg, #3a1a10, #1f0d08); border: 2px solid #c99a4e; border-radius: 6px;
   box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, inset 0 0 40px rgba(0,0,0,0.6); padding: 10px; margin: 4px; min-height: 0; overflow: hidden; }
 body.v2 .web h3 { text-align: center; color: var(--v2-gold); font-size: 20px; letter-spacing: 0.2em; font-weight: 700; margin: 2px 0 4px; }
@@ -279,10 +279,10 @@ body.v2 .namepick.v2pick.on { background: linear-gradient(180deg, #6a3020, #3a16
 body.v2 .namepick.allpick.on { color: var(--v2-ink) !important; background: linear-gradient(180deg, #fff2b8, #e6b65a 55%, #b77a2a); }
 body.v2 .v2sheet .story { background: url("../assets/ui/paper.jpg") center/cover; border: 2px solid #c99a4e; border-radius: 6px; padding: 14px 20px; margin: 4px;
   box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, inset 0 0 30px rgba(120,70,20,0.25); }
-body.v2 .v2sheet .story .lead { font-size: 19px; color: #2a1810; padding-bottom: 8px; border-bottom: 1px solid rgba(160,110,50,0.6); }
+body.v2 .v2sheet .story .lead { font-size: 22px; color: #2a1810; padding-bottom: 8px; border-bottom: 1px solid rgba(160,110,50,0.6); }
 body.v2 .v2sheet .prow { grid-template-columns: 34px 1fr auto; align-items: center; padding: 5px 4px; border-top: 0; border-bottom: 1px solid rgba(160,110,50,0.25); }
 body.v2 .v2sheet .prow .pno { color: #8e2a20; font-weight: 700; padding: 0; }
-body.v2 .v2sheet .prow p { font-size: 15px; }
+body.v2 .v2sheet .prow p { font-size: 18px; }
 body.v2 .lockbadge { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #6b5040; white-space: nowrap; }
 body.v2 .lockbadge svg { width: 12px; height: 14px; }
 body.v2 #book.ledger .v2sheet .slot.name-slot { min-height: 1.5em; border: 1px solid #a33a2c; border-radius: 6px; background: #fffaf0; justify-content: center; align-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6); }
