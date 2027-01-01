@@ -834,24 +834,24 @@ body.v2 #dialog { z-index: 200; }
 }
 #dialog .dlg-portrait[hidden],
 #tutor-dialog.no-portrait .dlg-portrait { display: none; }
-#tutor-dialog.no-portrait .dlg-panel { padding-left: 86px; }
+#tutor-dialog.no-portrait .dlg-panel { padding-left: 33%; }
 #dialog .dlg-panel, #tutor-dialog .dlg-panel {
   position: relative;
   z-index: 2;
-  min-height: 188px;
-  padding: 36px 78px 44px 86px;
+  min-height: 320px;
+  padding: 112px 34% 88px 33%;
   background: url("../assets/ui/dialog/dialog_box.png") center / 100% 100% no-repeat;
   color: #261e18;
   box-shadow: none;
 }
 #dlg-text, #tutor-text {
-  background: rgba(248, 240, 222, 0.94);
-  padding: 10px 14px;
-  border-radius: 6px;
+  background: none;
+  padding: 0;
+  border-radius: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-#dialog.has-portrait .dlg-panel, #tutor-dialog .dlg-panel { padding-left: 118px; }
+#dialog.has-portrait .dlg-panel, #tutor-dialog .dlg-panel { padding-left: 33%; }
 #dialog .who, #tutor-who {
   position: absolute;
   left: 36px;
@@ -916,6 +916,32 @@ body.v2 #btn-fullscreen {
   bottom: 54px;
   z-index: 210;
 }
+#dialog.clue-inspect .dlg-panel {
+  min-height: 560px;
+  padding: 148px 42% 118px 39%;
+}
+#dialog.clue-inspect #dlg-text {
+  background: none;
+  padding: 0;
+}
+#dialog.clue-inspect .clue-photo {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 4px;
+}
+#dialog.clue-inspect .poem-vertical {
+  height: 7.4em;
+  margin: 2px auto;
+  letter-spacing: 0.04em;
+}
+#dialog.clue-inspect .code-line {
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+#dialog.clue-inspect .poem-tail {
+  text-align: center;
+}
 body.v2 #dialog.clue-inspect { z-index: 210; }
 body.tutor-on #dialog.clue-inspect {
   top: auto;
@@ -947,11 +973,11 @@ body.tutor-on.book-open #tutor-dialog {
   width: min(74vw, 1040px);
 }
 body.tutor-on.book-open #tutor-dialog .dlg-panel {
-  min-height: 108px;
-  padding: 20px 64px 22px 96px;
+  min-height: 188px;
+  padding: 52px 33% 56px 33%;
 }
 body.tutor-on.book-open #tutor-dialog.no-portrait .dlg-panel {
-  padding-left: 56px;
+  padding-left: 33%;
 }
 body.tutor-on.book-open #tutor-text {
   font-size: 24px;
@@ -1024,7 +1050,7 @@ body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
   body.v2 #screen-letter .letter { width: min(980px, 92vw); padding: 28px 22px; }
   body.v2 #screen-help .controls-list li { grid-template-columns: 1fr; gap: 6px; }
   #dialog .dlg-portrait, #tutor-dialog .dlg-portrait { height: 280px; }
-  #dialog .dlg-panel, #tutor-dialog .dlg-panel { padding: 28px 52px 36px 56px; }
+  #dialog .dlg-panel, #tutor-dialog .dlg-panel { padding: 104px 34% 80px 33%; }
   #btn-fullscreen { top: 10px; left: 10px; right: auto; bottom: auto; }
   body.v2 .locplate { left: 148px; top: 58px; }
   body.v2 #book.ledger .bookhead { padding-left: 132px; }
@@ -1037,14 +1063,21 @@ body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
 @media (max-height: 800px) {
   #dialog.clue-inspect { bottom: 8px; max-height: calc(100vh - 16px); }
   #dialog.clue-inspect .dlg-panel {
-    min-height: 0;
+    min-height: 500px;
     max-height: calc(100vh - 16px);
-    padding: 18px 48px 22px 52px;
+    padding: 128px 42% 96px 39%;
   }
-  #dialog.clue-inspect .clue-photo { width: 72px; height: 72px; margin-bottom: 4px; }
-  #dialog .poem-vertical, .detail .poem-vertical { height: 7.6em; margin: 4px auto; }
+  #dialog:not(.clue-inspect) .dlg-panel,
+  #tutor-dialog .dlg-panel {
+    padding: 104px 34% 80px 33%;
+  }
+  #dialog.clue-inspect p { font-size: 22px; line-height: 1.4; }
+  #dialog.clue-inspect .clue-photo { width: 52px; height: 52px; margin: 0 auto 2px; }
+  #dialog .poem-vertical, .detail .poem-vertical { height: 6.2em; margin: 2px auto; }
+  #dialog.clue-inspect .poem-vertical { height: 6.6em; margin: 2px auto; letter-spacing: 0.02em; }
   #dialog .code-line, .detail .code-line { font-size: 18px; }
-  #dialog.clue-inspect #dlg-text { padding: 8px 10px; }
+  #dialog.clue-inspect .code-line { font-size: 16px; line-height: 1.3; letter-spacing: 0.02em; }
+  #dialog.clue-inspect #dlg-text { padding: 0; background: none; }
 }
 
 /* 圖一：教學對話時，人物檔案皮革背景往下延長，蓋住下方花紋，外框線留在上面 */

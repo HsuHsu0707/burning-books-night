@@ -309,7 +309,7 @@ body[data-screen="play"] #view { display: block; }
 }
 #dialog .dlg-panel { pointer-events: auto; }
 #dialog .who { color: #f3e0b0; letter-spacing: 0.16em; font-size: 16px; }
-#dialog p { white-space: pre-wrap; line-height: 1.55; margin: 8px 0 12px; color: #261e18; font-size: 26px; }
+#dialog p { white-space: pre-wrap; line-height: 1.55; margin: 4px 0 10px; color: #261e18; font-size: 26px; background: none; }
 #dialog .clue-photo {
   display: block;
   width: 156px;
