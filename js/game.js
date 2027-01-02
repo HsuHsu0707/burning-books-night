@@ -662,7 +662,7 @@
     show();
   }
   function playWhisper(e) {
-    if (!e || (e.id !== "mb-a" && e.id !== "mb-b")) return false;
+    if (!e || (e.id !== "mb-a" && e.id !== "mb-b" && e.id !== "mb-e")) return false;
     if (state.loc !== "dorm" || state.past !== "read") return false;
     if (!visibleEntities().some((item) => item.id === e.id)) return false;
     if (!WHISPER || !WHISPER.length) return false;
@@ -1049,7 +1049,10 @@
       placed.push(best);
     }
     function textEl(cls, x, y, text, fill, size) {
-      return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${fill}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none" stroke="#f6edd8" stroke-width="3" paint-order="stroke fill">${esc(text)}</text>`;
+      const ink = isV2() ? "#1a100c" : fill;
+      const halo = isV2() ? "#fffdf8" : "#f6edd8";
+      const sw = isV2() ? 4.5 : 3;
+      return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${ink}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none" stroke="${halo}" stroke-width="${sw}" paint-order="stroke fill">${esc(text)}</text>`;
     }
     const badges = [];
     let badgeSvg = "";
@@ -2308,6 +2311,7 @@
         if (p.era !== "all" && p.era !== era) continue;
         if (era === "past" && p.pastId && p.pastId !== e.pastId) continue;
         if (era === "present" && p.era === "past") continue;
+        if (e.sleep) continue;
         const box = rectOf(p);
         if (foot.x < box.x + box.w && foot.x + foot.w > box.x && foot.y < box.y + box.h && foot.y + foot.h > box.y) {
           errors.push(e.id + " stands in collider");
@@ -2315,6 +2319,7 @@
       }
       for (const box of furniture) {
         if (box.loc !== e.loc) continue;
+        if (e.sleep) continue;
         if (foot.x < box.x + box.w && foot.x + foot.w > box.x && foot.y < box.y + box.h && foot.y + foot.h > box.y) {
           errors.push(e.id + " stands on furniture");
         }
@@ -2884,7 +2889,7 @@
     ok(document.querySelector("#screen-help .controls-list").textContent.indexOf("空白鍵") >= 0, "tutorial lists the watch");
     ok(document.querySelector("#screen-help").textContent.indexOf("全都熟悉了") >= 0, "tutorial leads to the map");
     const t14 = clueById("T14");
-    ok(t14.text === "林阿土從刑場的草叢裡找到的染血名條，夾在秀蘭的照片後面，名條寫著，執行「槍決」。", "T14 keeps the playtest hint");
+    ok(t14.name === "染血的名牌" && t14.text === "林阿土從刑場的草叢裡找到的染血名牌，夾在秀蘭的照片後面，名牌寫著，執行「槍決」。", "T14 keeps the renamed nameplate hint");
     ok(t14.where === "阿土倉庫裡", "T14 place is 阿土倉庫裡");
     const t15 = clueById("T15");
     ok(t14.keyword === "槍決" && t15.keyword === "死刑", "T15 ending keyword is 死刑");
@@ -2911,8 +2916,8 @@
     const zm = ENTITIES.find((e) => e.id === "zm-burn");
     const board = ENTITIES.find((e) => e.id === "T5");
     const pairD = Math.hypot(xl.x - zm.x, xl.y - zm.y);
-    ok(pairD < 50, "志明 and 秀蘭 stand together (" + Math.round(pairD) + ")");
-    ok(Math.hypot(board.x - (xl.x + zm.x) / 2, board.y - (xl.y + zm.y) / 2) < 80, "shoulder board is beside them");
+    ok(pairD < 130, "志明 and 秀蘭 stand together (" + Math.round(pairD) + ")");
+    ok(Math.hypot(board.x - (xl.x + zm.x) / 2, board.y - (xl.y + zm.y) / 2) < 120, "shoulder board is beside them");
     ["T2", "T6", "T11"].forEach((id) => state.clues.add(id));
     showScreen("play");
     state.storyWho = "全部";

@@ -1134,6 +1134,82 @@ body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
   #dialog.clue-inspect #dlg-text { padding: 0; background: none; }
 }
 
+/* 水墨暈染：紀錄簿格子、劇情、人物檔案、關係圖、劇情總結 */
+body.v2 .sheet.bag .tile:not(.miss) {
+  background: #f7f4ee url("../assets/ui/ink_tile.jpg") center/cover;
+  color: #1a120c;
+  border-color: rgba(70, 58, 48, 0.28);
+}
+body.v2 .sheet.bag .tile:not(.miss) i,
+body.v2 .sheet.bag .tile:not(.miss) span { color: #1a120c; font-weight: 700; }
+body.v2 .sheet.bag .tile.on { border-color: #5a4030; box-shadow: 0 0 0 1px #5a4030; }
+body.v2 .detail,
+body.v2 .story,
+body.v2 .pcard.v2card,
+body.v2 .v2sheet .story {
+  background: #f4f1ea url("../assets/ui/ink_panel.jpg") center/cover;
+  color: #1a120c;
+}
+body.v2 .detail h3,
+body.v2 .detail p,
+body.v2 .detail .where,
+body.v2 .dragbox p { color: #1a120c; }
+body.v2 .detail .where,
+body.v2 .dragbox p { color: #2c2118; }
+body.v2 .v2sheet .story .lead,
+body.v2 .v2sheet .prow p,
+body.v2 .v2sheet .prow.locked,
+body.v2 .v2sheet .prow.locked p,
+body.v2 .prow.locked,
+body.v2 .prow.locked p { color: #1a120c; }
+body.v2 .v2sheet .prow .pno,
+body.v2 .v2sheet .prow.locked .pno { color: #6a241c; }
+body.v2 .lockbadge { color: #3a2a20; }
+body.v2 .pcard.v2card h3,
+body.v2 .pcard.v2card .bio,
+body.v2 .pcard.v2card .slotline > span,
+body.v2 .pcard.v2card .filled { color: #1a120c; }
+body.v2 .pcard.v2card .bio-hidden { color: #3a2c22; }
+body.v2 .pcard.v2card .slot { color: #2c2118; background: rgba(255, 253, 248, 0.72); border-color: #6a5340; }
+body.v2 .web {
+  background: #f3f0e8 url("../assets/ui/ink_panel.jpg") center/cover;
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40;
+}
+body.v2 .web h3 { color: #1a120c; }
+body.v2 .web .fine,
+body.v2 .web .rel-hint { color: #241810; font-weight: 700; }
+body.v2 .web .edge-line { stroke: #3d2c22; stroke-width: 2.2; }
+body.v2 .web .node-name,
+body.v2 .web .edge-word {
+  fill: #1a100c;
+  stroke: #fffdf8;
+  stroke-width: 4.5px;
+  paint-order: stroke fill;
+  font-weight: 700;
+}
+body.v2 #submit-view article,
+body.v2 #submit-view > article {
+  width: min(760px, calc(100% - 48px));
+  max-height: calc(100% - 36px);
+  background: url("../assets/ui/vertical_burnt_paper.png") center / 100% 100% no-repeat;
+  color: #1a120c;
+  padding: 56px 64px 48px;
+  border: 0;
+  box-shadow: none;
+}
+body.v2 #submit-view h2,
+body.v2 #submit-view p,
+body.v2 #submit-view .eyebrow { color: #1a120c; }
+body.v2 #submit-view .submit-notice { color: #6a241c; }
+body.v2 #screen-ending .ending-folder {
+  background: #f4f1ea url("../assets/ui/ink_panel.jpg") center/cover;
+  color: #1a120c;
+}
+body.v2 #screen-ending .ending-folder h2,
+body.v2 #screen-ending .ending-folder p,
+body.v2 #screen-ending .ending-folder .para h3,
+body.v2 #screen-ending .ending-folder .para p { color: #1a120c; }
+
 /* 圖一：教學對話時，人物檔案皮革背景往下延長，蓋住下方花紋，外框線留在上面 */
 body.v2.tutor-on.book-open.dialog-open::before {
   content: "";

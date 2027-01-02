@@ -62,10 +62,12 @@ for (const e of people) {
   const blockers = [];
   for (const p of D.PROPS) {
     if (!activeProp(p, e)) continue;
+    if (e.sleep) continue;
     if (hits(f, rectOf(p))) blockers.push("collider " + p.x + "," + p.y);
   }
   for (const furn of FURNITURE) {
     if (furn.loc !== e.loc) continue;
+    if (e.sleep) continue;
     if (hits(f, furn)) blockers.push("furniture " + furn.id);
   }
   for (const stool of STOOLS) {
@@ -81,6 +83,7 @@ for (const e of people) {
   const near = { x: f.x - 6 * CHAR_SCALE, y: f.y - 6 * CHAR_SCALE, w: f.w + 12 * CHAR_SCALE, h: f.h + 12 * CHAR_SCALE };
   for (const p of D.PROPS) {
     if (!activeProp(p, e)) continue;
+    if (e.sleep) continue;
     if (hits(near, rectOf(p)) && !hits(f, rectOf(p))) blockers.push("too close to wall " + p.x + "," + p.y);
   }
   const line = [e.id, e.name, e.loc, e.era || "past", e.sit ? "sit" : "stand", e.x, e.y, blockers.length ? blockers.join("; ") : "clear"].join("\t");
