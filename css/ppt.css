@@ -255,9 +255,9 @@ body.v2 .letter-rule::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
   background: #ecc27d; transform: translate(-50%, -50%) rotate(45deg);
 }
-body.v2 #letter-body { position: relative; z-index: 3; max-width: 100%; padding-right: 72px; }
-body.v2 #screen-letter .body { font-family: "Noto Serif TC", serif; font-weight: 400; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.85; color: #381d16; margin: 0 0 10px; }
-body.v2 #screen-letter .sign { color: #88271e; font-weight: 700; position: relative; z-index: 3; }
+body.v2 #letter-body { position: relative; z-index: 3; max-width: 100%; padding-right: 148px; }
+body.v2 #screen-letter .body { font-family: "Noto Serif TC", serif; font-weight: 700; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.85; color: #381d16; margin: 0 0 10px; }
+body.v2 #screen-letter .sign { color: #88271e; font-weight: 700; position: relative; z-index: 3; padding-right: 148px; }
 body.v2 #screen-letter .waxseal {
   display: block; position: absolute; right: 28px; bottom: 92px; width: 118px; height: 140px;
   object-fit: contain; pointer-events: none; z-index: 4;
@@ -706,13 +706,13 @@ body[data-screen="map"] #tutor-spot-player {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.08); opacity: 0.82; }
 }
-#tutor-arrow {
+#tutor-arrow, #tutor-arrow-b {
   position: absolute; width: 0; height: 0; pointer-events: none;
-  border-left: 12px solid transparent;
-  border-right: 12px solid transparent;
-  border-top: 22px solid #ffce71;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 26px solid #e23b2f;
   transform: translate(-50%, -100%);
-  filter: drop-shadow(0 2px 0 #6b3a14);
+  filter: drop-shadow(0 2px 0 #6b1410);
   animation: tutor-bob 0.9s ease-in-out infinite;
   z-index: 3;
 }
@@ -939,11 +939,13 @@ body.v2 #btn-fullscreen {
   background: none;
   padding: 0;
   font-weight: 700;
+  overflow: hidden;
 }
 #dialog.clue-inspect .clue-photo {
+  float: left;
   width: 128px;
   height: 128px;
-  margin: 0 auto 8px;
+  margin: 0 16px 8px 0;
 }
 #dialog.clue-inspect .poem-vertical {
   height: auto;
@@ -1056,24 +1058,24 @@ body.clue-with-dialog #dialog.clue-inspect .clue-photo {
   width: 112px;
   height: 112px;
 }
-body.book-short #book.ledger .pcard.v2card { padding: 6px 8px 6px; gap: 3px; min-height: min-content; overflow: visible; }
-body.book-short #book.ledger .pcard.v2card .goldface { width: 40px; height: 40px; }
-body.book-short #book.ledger .pcard.v2card h3 { font-size: 18px; margin: 0; padding-bottom: 1px; font-weight: 700; }
-body.book-short #book.ledger .pcard.v2card .bio { display: block; -webkit-line-clamp: unset; font-size: 12px; line-height: 1.28; min-height: 0; font-weight: 700; overflow: visible; }
-body.book-short #book.ledger .pcard.v2card .pslots { gap: 2px; margin-top: 2px; }
-body.book-short #book.ledger .pcard.v2card .slotline { font-size: 14px; font-weight: 700; }
+body.book-short #book.ledger .pcard.v2card { padding: 8px 10px 8px; gap: 6px; min-height: min-content; overflow: visible; }
+body.book-short #book.ledger .pcard.v2card .goldface { width: 58px; height: 58px; }
+body.book-short #book.ledger .pcard.v2card h3 { font-size: 24px; margin: 0; padding-bottom: 2px; font-weight: 700; }
+body.book-short #book.ledger .pcard.v2card .bio { display: block; -webkit-line-clamp: unset; font-size: 14px; line-height: 1.32; min-height: 0; font-weight: 700; overflow: visible; }
+body.book-short #book.ledger .pcard.v2card .pslots { gap: 4px; margin-top: 4px; }
+body.book-short #book.ledger .pcard.v2card .slotline { font-size: 17px; font-weight: 700; }
 body.book-short #book.ledger .pcard.v2card .slot,
 body.book-short #book.ledger .pcard.v2card .filled {
-  min-height: 22px;
-  padding: 1px 6px;
-  font-size: 14px;
+  min-height: 28px;
+  padding: 3px 6px;
+  font-size: 16px;
   font-weight: 700;
 }
-body.book-short #book.ledger .v2sheet .people-grid { gap: 6px; grid-auto-rows: min-content; height: auto; min-height: 0; align-content: start; }
+body.book-short #book.ledger .v2sheet .people-grid { gap: 8px; grid-auto-rows: minmax(min-content, 1fr); height: 100%; min-height: 0; align-content: stretch; }
 body.book-short #book.ledger .v2sheet .people-top { overflow: hidden; }
 body.book-short #book.ledger .v2sheet .colscroll { overflow: auto; }
 body.book-short #book.ledger .v2pool { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
-body.book-short #book.ledger .v2pool .chip { padding: 8px 16px; font-size: 18px; }
+body.book-short #book.ledger .v2pool .chip { padding: 4px 10px; font-size: 14px; }
 body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 
 @media (max-width: 980px) {
@@ -1107,8 +1109,10 @@ body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
   body.v2 #screen-letter .lt-title { font-size: 32px; }
   body.v2 #screen-letter .lt-date { font-size: 18px; }
   body.v2 #screen-letter .body { font-size: 14px; line-height: 1.55; margin: 0 0 6px; }
-  body.v2 #screen-letter .waxseal { right: 22px; bottom: 78px; width: 92px; height: 110px; }
-  body.v2 #letter-body { padding-right: 56px; }
+  body.v2 #screen-letter .waxseal { right: 18px; bottom: 72px; width: 84px; height: 100px; }
+  body.v2 #letter-body { padding-right: 112px; }
+  body.v2 #screen-letter .sign { padding-right: 112px; }
+  body.v2 #screen-letter .body { font-weight: 700; }
 }
 @media (max-height: 800px) {
   #dialog, #tutor-dialog { bottom: 8px; max-height: calc(100vh - 16px); }
@@ -1142,7 +1146,11 @@ body.v2 .sheet.bag .tile:not(.miss) {
 }
 body.v2 .sheet.bag .tile:not(.miss) i,
 body.v2 .sheet.bag .tile:not(.miss) span { color: #1a120c; font-weight: 700; }
-body.v2 .sheet.bag .tile.on { border-color: #5a4030; box-shadow: 0 0 0 1px #5a4030; }
+body.v2 .sheet.bag .tile.on {
+  background: #fff8e4;
+  border-color: #f0c36a;
+  box-shadow: 0 0 0 3px #f0c36a, 0 0 18px rgba(255, 214, 120, 0.95);
+}
 body.v2 .detail,
 body.v2 .story,
 body.v2 .pcard.v2card,
@@ -1209,6 +1217,65 @@ body.v2 #screen-ending .ending-folder h2,
 body.v2 #screen-ending .ending-folder p,
 body.v2 #screen-ending .ending-folder .para h3,
 body.v2 #screen-ending .ending-folder .para p { color: #1a120c; }
+
+.quest-guide {
+  position: absolute;
+  right: 22px;
+  top: 148px;
+  width: min(320px, 30vw);
+  padding: 10px 12px;
+  pointer-events: none;
+  color: #2a1810;
+  background: rgba(247, 242, 230, 0.94);
+  border: 2px solid #c99a4e;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #5a2d16, 0 8px 18px rgba(0,0,0,0.35);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.45;
+  z-index: 11;
+}
+.quest-guide p { margin: 0 0 4px; }
+.quest-guide.hidden { display: none; }
+body.book-open .quest-guide,
+body.dialogue-lock .quest-guide { display: none; }
+
+#teacher-note {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 6, 4, 0.55);
+}
+#teacher-note.hidden { display: none; }
+.teacher-note-paper {
+  width: min(640px, 86vw);
+  padding: 36px 40px 28px;
+  background: #f4f1ea url("../assets/ui/ink_panel.jpg") center/cover;
+  color: #1a120c;
+  border: 2px solid #c99a4e;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+}
+.teacher-note-paper .eyebrow {
+  margin: 0 0 12px;
+  color: #6a241c;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.teacher-note-paper p {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.7;
+  font-weight: 700;
+  color: #1a120c;
+}
+.teacher-note-paper .stamp { margin-top: 8px; }
+
+@media (max-width: 1400px), (max-height: 800px) {
+  .quest-guide { top: 156px; right: 12px; width: min(280px, 34vw); font-size: 12px; padding: 8px 10px; }
+  .teacher-note-paper p { font-size: 16px; }
+}
 
 /* 圖一：教學對話時，人物檔案皮革背景往下延長，蓋住下方花紋，外框線留在上面 */
 body.v2.tutor-on.book-open.dialog-open::before {

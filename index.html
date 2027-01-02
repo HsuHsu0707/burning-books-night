@@ -224,6 +224,7 @@
       <div class="bar"><span id="hud-bar"></span></div>
       <div class="k" id="hud-clues">線索 0/0</div>
     </div>
+    <aside id="quest-guide" class="quest-guide" aria-live="polite"></aside>
     <div class="sidebtns">
       <button type="button" class="ppt-btn primary" id="btn-book">紀錄簿</button>
       <button type="button" class="ppt-btn secondary" id="btn-leave">地圖</button>
@@ -301,6 +302,14 @@
     </div>
   </div>
 
+  <div id="teacher-note" class="hidden" role="dialog" aria-label="陳清源的獨白">
+    <article class="teacher-note-paper">
+      <p class="eyebrow">教員宿舍　夜記</p>
+      <div id="teacher-note-body"></div>
+      <button type="button" class="stamp ppt-btn primary" id="teacher-note-close">收起</button>
+    </article>
+  </div>
+
   <div id="toast" role="status">
     <span class="toast-kicker"></span>
     <strong class="toast-title"></strong>
@@ -314,6 +323,7 @@
     <div id="tutor-spot-b" class="hidden"></div>
     <div id="tutor-spot-player" class="hidden"></div>
     <div id="tutor-arrow" class="hidden" aria-hidden="true"></div>
+    <div id="tutor-arrow-b" class="hidden" aria-hidden="true"></div>
     <svg id="tutor-drag" class="hidden" aria-hidden="true"></svg>
     <button type="button" id="tutor-skip">跳過教學</button>
   </div>

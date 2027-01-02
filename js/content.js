@@ -64,10 +64,10 @@
 
   const CLUES = [
     { id: "T1", name: "點名簿", keyword: "教師", person: "陳清源", field: "職業", para: 1,
-      text: "一本斗南中學的「教師」點名簿，最後一頁寫著：「週日晚上，教員宿舍，讀書會。」",
+      text: "一本斗南中學的點名簿，封面寫著「國文教師　陳清源」。最後一頁寫著：「週日晚上，教員宿舍，讀書會。」這本點名簿是「教師」陳清源的。",
       place: "教員宿舍", where: "老師書桌上的一疊點名簿", era: "past", pastId: "read", loc: "dorm", ...spot("dorm", 0.32, 0.34), shape: "paper" },
     { id: "T2", name: "學生證", keyword: "師範生", person: "林秀蘭", field: "職業", para: 2,
-      text: "一張「臺灣省立師範學院」學生證，國文系二年級。背面用鉛筆寫著：「寒假返鄉，到母校斗南中學見習。」持證人是「師範生」。",
+      text: "一張「臺灣省立師範學院」學生證，姓名欄寫著「林秀蘭」，國文系二年級。背面用鉛筆寫著：「寒假返鄉，到母校斗南中學見習。」持證人林秀蘭是「師範生」。",
       place: "教員宿舍", where: "玄關衣架上那件女用大衣的口袋", era: "past", pastId: "read", loc: "dorm", ...spot("dorm", 0.50, 0.74), shape: "card" },
     { id: "T3", name: "讀書會筆記", keyword: "國校教員", person: "李文雄", field: "職業", para: 6,
       text: "一本讀書會筆記，扉頁寫著「老師說：讀書不是罪。」裡面夾著斗南國校的薪水袋，收件人欄寫著「國校教員」，後面只有一個「李」字。",
@@ -447,7 +447,14 @@
     "師母同樣出色，待人厚道，一點也不比老師差。",
   ];
 
+  const TEACHER_NOTE = [
+    "民國四十一年，集會要先報准，街上也不許隨便聚人。",
+    "政府說，有些書是禁忌，讀了便是罪。",
+    "可我還是在宿舍留了一盞燈。週日晚上，孩子們來了，我們仍舊圍著矮桌讀書。",
+    "禁令擋不住想讀書的人。",
+  ];
+
   root.DOUNAN = {
-    PEOPLE, CLUES, RELS, PARAS, BIG_HEAD, BIG_TAIL, LETTER, LOCS, PROPS, ENTITIES, slotName, WHISPER,
+    PEOPLE, CLUES, RELS, PARAS, BIG_HEAD, BIG_TAIL, LETTER, LOCS, PROPS, ENTITIES, slotName, WHISPER, TEACHER_NOTE,
   };
 })(typeof window !== "undefined" ? window : globalThis);

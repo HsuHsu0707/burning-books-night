@@ -58,6 +58,7 @@
     spotB: document.getElementById("tutor-spot-b"),
     spotPlayer: document.getElementById("tutor-spot-player"),
     arrow: document.getElementById("tutor-arrow"),
+    arrowB: document.getElementById("tutor-arrow-b"),
     drag: document.getElementById("tutor-drag"),
     skip: document.getElementById("tutor-skip"),
     dialog: document.getElementById("tutor-dialog"),
@@ -115,6 +116,7 @@
     hideBox(ui.spotB);
     hideBox(ui.spotPlayer);
     hideBox(ui.arrow);
+    hideBox(ui.arrowB);
     hideBox(ui.drag);
     ui.root.classList.remove("spot-cut");
     ui.mask.classList.remove("solid", "dim", "qe-clear");
@@ -207,14 +209,18 @@
   }
 
   function placeSpot(rect, pad) {
-    if (!rect) { hideBox(ui.spot); ui.root.classList.remove("spot-cut"); return; }
+    if (!state.active || state.done) { clearSpot(); return; }
+    if (!rect) { hideBox(ui.spot); ui.root.classList.remove("spot-cut"); hideBox(ui.arrow); return; }
     boxStyle(ui.spot, rect, pad);
     ui.root.classList.add("spot-cut");
     ui.mask.classList.remove("solid", "dim");
+    syncFrameArrows();
   }
 
   function placeSpotB(rect, pad) {
+    if (!state.active || state.done) return;
     boxStyle(ui.spotB, rect, pad);
+    syncFrameArrows();
   }
 
   function placePlayer(rect, pad) {
@@ -294,11 +300,40 @@
   }
 
   function placeArrow(x, y) {
-    const space = overlaySpace();
     const point = toLocalPoint(x, y);
-    ui.arrow.classList.remove("hidden");
-    ui.arrow.style.left = Math.max(16, Math.min(point.x, space.width - 16)) + "px";
-    ui.arrow.style.top = Math.max(28, Math.min(point.y, space.height - 28)) + "px";
+    placeArrowOn(ui.arrow, point.x, point.y);
+  }
+
+  function placeArrowOn(node, x, y) {
+    if (!node) return;
+    const space = overlaySpace();
+    node.classList.remove("hidden");
+    node.style.left = Math.max(16, Math.min(x, space.width - 16)) + "px";
+    node.style.top = Math.max(28, Math.min(y, space.height - 28)) + "px";
+  }
+
+  function spotBox(node) {
+    if (!node || node.classList.contains("hidden")) return null;
+    const left = parseFloat(node.style.left);
+    const top = parseFloat(node.style.top);
+    const width = parseFloat(node.style.width);
+    const height = parseFloat(node.style.height);
+    if (![left, top, width, height].every(isFinite) || width < 2 || height < 2) return null;
+    return { left: left, top: top, width: width, height: height };
+  }
+
+  function syncFrameArrows() {
+    if (!state.active || state.done) {
+      hideBox(ui.arrow);
+      hideBox(ui.arrowB);
+      return;
+    }
+    const a = spotBox(ui.spot);
+    const b = spotBox(ui.spotB);
+    if (a) placeArrowOn(ui.arrow, a.left + a.width / 2, a.top - 4);
+    else hideBox(ui.arrow);
+    if (b) placeArrowOn(ui.arrowB, b.left + b.width / 2, b.top - 4);
+    else hideBox(ui.arrowB);
   }
 
   function portraitPack(pack) {
@@ -560,12 +595,12 @@
     showRoot(true);
     ui.mask.classList.remove("solid");
     const player = playerGuideRect();
-    placeArrow(rect.x, rect.y - rect.height / 2 - 8);
     if (clueOnScreen(rect)) {
       placeSpot({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, 8);
     } else {
       hideBox(ui.spot);
       ui.root.classList.remove("spot-cut");
+      hideBox(ui.arrow);
     }
     if (player) {
       placePlayer(player, 8);
@@ -677,6 +712,7 @@
   function clearWorldGuide() {
     hideBox(ui.spotPlayer);
     hideBox(ui.arrow);
+    hideBox(ui.arrowB);
     hideBox(ui.drag);
   }
 
@@ -987,7 +1023,6 @@
     ui.mask.classList.remove("solid");
     placeSpot({ left: pos.x - radius, top: pos.y - radius, width: radius * 2, height: radius * 2 }, 10);
     if (player) placePlayer(player, 8);
-    placeArrow(pos.x, pos.y - radius - 8);
     if (player) {
       showDragArrow(
         { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
@@ -1001,7 +1036,7 @@
     const d = demo();
     const g = game();
     const w = d.LOCS.sugar.watches[0];
-    return Math.hypot(g.px - w.x, g.py - w.y) < 70;
+    return Math.hypot(g.px - w.x, g.py - w.y) <= 110;
   }
 
   function askPlaceWatch() {
@@ -1055,6 +1090,13 @@
     setStep("done");
     hideDialog();
     clearSpot();
+    hideBox(ui.spot);
+    hideBox(ui.spotB);
+    hideBox(ui.spotPlayer);
+    hideBox(ui.arrow);
+    hideBox(ui.arrowB);
+    hideBox(ui.drag);
+    ui.root.classList.remove("spot-cut");
     showRoot(false);
     ui.envelope.classList.add("hidden");
     writeSave({ done: true });
@@ -1087,6 +1129,14 @@
     if (!state.active || state.done) return true;
     if (state.step === "qe") return true;
     return !blocksPlay();
+  }
+
+  function allowWorld(ent) {
+    if (!state.active || state.done) return true;
+    if (state.step === "find-clue" || state.step === "sugar-talk") {
+      return !!(ent && ent.clueId === TUTOR_CLUE);
+    }
+    return true;
   }
 
   function allowHud(id) {
@@ -1308,7 +1358,10 @@
   }
 
   function tick() {
-    if (!state.active || state.done) return;
+    if (!state.active || state.done) {
+      clearSpot();
+      return;
+    }
     const g = game();
     if (!g) return;
     const overlayOpen = !!(g.book || g.screen === "map" || g.dialog || tutorTalking());
@@ -1333,12 +1386,14 @@
     }
     if (state.step === "place-watch" && !overlayOpen) pointWatch();
     if (state.step === "explore" || state.step === "qe") sugarClearTalk();
+    syncFrameArrows();
     requestAnimationFrame(tick);
   }
 
   window.BBNTutorial = {
     blocksPlay: blocksPlay,
     allowQE: allowQE,
+    allowWorld: allowWorld,
     allowHud: allowHud,
     advance: advanceDialog,
     hasLine: function () { return !!state.pack; },

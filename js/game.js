@@ -1,6 +1,6 @@
 (function () {
   const world = window.DOUNAN;
-  const { CLUES, PARAS, RELS, PEOPLE, LETTER, BIG_HEAD, BIG_TAIL, slotName, WHISPER } = world;
+  const { CLUES, PARAS, RELS, PEOPLE, LETTER, BIG_HEAD, BIG_TAIL, slotName, WHISPER, TEACHER_NOTE } = world;
   const LOCS = world.LOCS;
   const PROPS = world.PROPS;
   const ENTITIES = world.ENTITIES;
@@ -13,7 +13,7 @@
   const CHAR_SCALE = 1.5;
   const PLAYER_RADIUS = 12 * CHAR_SCALE;
   const SWEEP = 160 * Math.PI / 180;
-  const SPOT = 58;
+  const SPOT = 110;
 
   const canvas = document.getElementById("view");
   let ctx = canvas.getContext("2d");
@@ -76,6 +76,7 @@
     split: 0,
     split0: 0,
     bagId: null,
+    lastClue: null,
     storyWho: "李文雄",
     dialog: null,
     coach: false,
@@ -84,7 +85,12 @@
     endingSeen: false,
     rimTold: false,
     heardWhisper: false,
+    teacherNoteSeen: false,
+    toldSlots: false,
+    toldStory: false,
   };
+  let teacherNoteOpen = false;
+  let holdNotes = true;
   const camFollow = { x: 0, y: 0, scale: 1, ready: false, loc: null };
 
   const down = new Set();
@@ -183,6 +189,7 @@
     return gameDialogVisible() || tutorDialogVisible();
   }
   function paused() {
+    if (teacherNoteOpen) return true;
     if (dialogueVisible()) return true;
     if (window.BBNTutorial && window.BBNTutorial.blocksPlay && window.BBNTutorial.blocksPlay()) return true;
     return state.screen !== "play" || state.book || state.dialog || state.coach || !!state.trans;
@@ -248,6 +255,10 @@
         taughtRim: state.taughtRim,
         endingSeen: state.endingSeen,
         heardWhisper: state.heardWhisper,
+        teacherNoteSeen: state.teacherNoteSeen,
+        toldSlots: state.toldSlots,
+        toldStory: state.toldStory,
+        lastClue: state.lastClue,
       }));
     } catch (err) { /* private mode */ }
   }
@@ -270,6 +281,10 @@
       state.taughtRim = !!data.taughtRim;
       state.endingSeen = !!data.endingSeen;
       state.heardWhisper = !!data.heardWhisper;
+      state.teacherNoteSeen = !!data.teacherNoteSeen;
+      state.toldSlots = !!data.toldSlots;
+      state.toldStory = !!data.toldStory;
+      state.lastClue = data.lastClue || null;
       finalParaTold = paraOpen(PARAS[PARAS.length - 1]);
     } catch (err) { /* ignore broken save */ }
   }
@@ -332,6 +347,36 @@
   function noteAreaAndFull(beforePct, locId, wasLocDone) {
     if (locId && !wasLocDone && locCluesDone(locId)) toastSoon("該區域已經全部調查完成");
     if (beforePct < 100 && percent() >= 100) toastSoon("調查完畢，可以前往繳交了");
+    noteCompletions();
+  }
+  function storyDone() {
+    return PARAS.every(paraOpen);
+  }
+  function noteCompletions() {
+    if (!state.toldSlots && slotsDone()) {
+      state.toldSlots = true;
+      toastSoon("人物檔案已完成");
+    }
+    if (!state.toldStory && storyDone()) {
+      state.toldStory = true;
+      toastSoon("劇情已補全");
+    }
+  }
+  function hideTeacherNote() {
+    teacherNoteOpen = false;
+    const box = document.getElementById("teacher-note");
+    if (box) box.classList.add("hidden");
+  }
+  function showTeacherNote() {
+    if (holdNotes || state.teacherNoteSeen || teacherNoteOpen) return;
+    const box = document.getElementById("teacher-note");
+    const body = document.getElementById("teacher-note-body");
+    if (!box || !body || !TEACHER_NOTE) return;
+    body.innerHTML = TEACHER_NOTE.map((line) => `<p>${esc(line)}</p>`).join("");
+    box.classList.remove("hidden");
+    teacherNoteOpen = true;
+    state.teacherNoteSeen = true;
+    save();
   }
   function toastPara(no) {
     const n = String(no).padStart(2, "0");
@@ -366,6 +411,7 @@
       el.book.classList.add("hidden");
       document.body.classList.remove("book-open");
       closeDialog();
+      hideTeacherNote();
     }
     renderLetter();
     const resume = document.getElementById("btn-resume");
@@ -524,6 +570,7 @@
   }
   function canTouch(e) {
     if (!e || e.loc !== state.loc) return false;
+    if (window.BBNTutorial && window.BBNTutorial.allowWorld && !window.BBNTutorial.allowWorld(e)) return false;
     if (e.era === "past") return !!state.past && e.pastId === state.past && onPastSide(e.x, e.y);
     return !onPastSide(e.x, e.y);
   }
@@ -563,7 +610,7 @@
     let bestD = maxDist;
     for (const w of list) {
       const d = Math.hypot(state.px - w.x, state.py - w.y);
-      if (d < bestD) { best = w; bestD = d; }
+      if (d <= bestD) { best = w; bestD = d; }
     }
     return best;
   }
@@ -584,6 +631,7 @@
   }
   function interact(e) {
     if (!e) return;
+    if (window.BBNTutorial && window.BBNTutorial.allowWorld && !window.BBNTutorial.allowWorld(e)) return;
     if (paused() && !state.dialog) return;
     if (state.dialog) return;
     if (e.kind === "letter") { showScreen("letter"); return; }
@@ -617,6 +665,10 @@
     const beforePct = percent();
     const wasLocDone = c ? locCluesDone(c.loc) : true;
     if (c) state.clues.add(c.id);
+    if (c) {
+      state.lastClue = c.id;
+      state.bagId = c.id;
+    }
     if (c) showClue(c, first);
     else openDialog("", "", [{ label: "關閉", primary: true, act: closeDialog }], { tag: "【" + e.name + "】", color: "#404040" });
     if (c && first) noteFinalPara(wasFinal);
@@ -803,11 +855,13 @@
   function openBook(tab) {
     state.book = true;
     if (tab) state.tab = tab;
+    if ((!tab || tab === "bag") && state.lastClue && state.clues.has(state.lastClue)) state.bagId = state.lastClue;
     el.book.classList.remove("hidden");
     document.body.classList.add("book-open");
     renderBook();
     syncDialogHide();
     if (window.BBNTutorial) window.BBNTutorial.onBook(true, state.tab);
+    syncQuestGuide();
   }
   function closeBook() {
     state.book = false;
@@ -815,6 +869,7 @@
     document.body.classList.remove("book-open", "book-short");
     syncDialogHide();
     if (window.BBNTutorial) window.BBNTutorial.onBook(false, state.tab);
+    syncQuestGuide();
   }
   function toggleBook() {
     if (state.book) closeBook();
@@ -887,6 +942,9 @@
     for (const btn of el.book.querySelectorAll("[data-tab]")) btn.classList.toggle("active", btn.dataset.tab === state.tab);
   }
   function bagHtml() {
+    if (state.lastClue && state.clues.has(state.lastClue) && (!state.bagId || !state.clues.has(state.bagId))) {
+      state.bagId = state.lastClue;
+    }
     if (!state.bagId || !state.clues.has(state.bagId)) {
       const first = CLUES.find((c) => state.clues.has(c.id));
       state.bagId = first ? first.id : null;
@@ -925,7 +983,7 @@
   function relationshipSvg() {
     const VBW = 520;
     const VBH = 500;
-    const R = isV2() ? 24 : 20;
+    const R = isV2() ? 34 : 20;
     const GAP = 7;
     const pos = {
       "陳清源": [250, 78],
@@ -1088,7 +1146,7 @@
       const nb = nameBoxes[p.name];
       if (isV2()) return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R + 3}" fill="#f3e2bd" stroke="url(#nodegold)" stroke-width="4" pointer-events="none"/>` +
         `<image href="${PORTRAIT[p.name]}" x="${x - R}" y="${y - R}" width="${R * 2}" height="${R * 2}" clip-path="url(#face)" preserveAspectRatio="xMidYMin slice" pointer-events="none"/>` +
-        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 20);
+        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 22);
       return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R}" fill="#fffaf2" stroke="${p.color}" stroke-width="2.4" pointer-events="none"/>` +
         `<image href="${PORTRAIT[p.name]}" x="${x - 15}" y="${y - 15}" width="30" height="30" clip-path="url(#face)" pointer-events="none"/>` +
         textEl("node-name", nb.cx, nb.cy, p.name, p.color, 20);
@@ -1138,13 +1196,14 @@
       if (isV2()) return `<article class="pcard v2card" style="--c:${p.color}"><div class="phead">${face(p.name)}<div class="pinfo"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="${bioClass}"${bioTitle}>${bio}</p></div></div><div class="pslots">${fields}</div></article>`;
       return `<article class="pcard" style="--c:${p.color}"><img src="${PORTRAIT[p.name]}" alt=""><div class="body"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="${bioClass}"${bioTitle}>${bio}</p>${fields}</div></article>`;
     }).join("");
-    const web = `<div class="web"><h3>人物關係網</h3><div class="relmap">${relationshipSvg()}</div><p class="rel-hint">拖移關鍵字到上方正確的空格，補全人物檔案</p></div>`;
+    const web = `<div class="web"><h3>人物關係網</h3><div class="relmap">${relationshipSvg()}</div></div>`;
     const found = CLUES.filter((c) => c.keyword && state.clues.has(c.id));
     const pool = found.length
       ? keywordPoolHtml(found)
       : `<p class="empty">找到帶關鍵字的線索後，字會出現在這裡。</p>`;
-    if (isV2()) return `<div class="sheet people v2sheet"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar v2pool kwpool"><h3>關鍵字詞</h3><div class="pool">${pool}</div></div></div>`;
-    return `<div class="sheet people"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar"><h3>關鍵字池</h3><div class="pool">${pool}</div></div></div>`;
+    const hint = `<p class="kw-hint">拖移關鍵字到上方正確空格，補全人物檔案，正確就會停留，錯誤會彈回</p>`;
+    if (isV2()) return `<div class="sheet people v2sheet"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar v2pool kwpool"><h3>關鍵字詞</h3><div class="pool">${pool}</div></div>${hint}</div>`;
+    return `<div class="sheet people"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar"><h3>關鍵字池</h3><div class="pool">${pool}</div></div>${hint}</div>`;
   }
   function lockedRow(n, head) {
     const lead = head ? `${esc(head)} ` : "";
@@ -1358,6 +1417,7 @@
     toastPara(c.para);
     noteFinalPara(wasFinal);
     noteAreaAndFull(beforePct);
+    noteCompletions();
     save();
     withScroll(renderBook);
     if (window.BBNTutorial) window.BBNTutorial.onKeyword(person, field);
@@ -1378,6 +1438,7 @@
     if (!wasReady && relReady(rel)) toastPara(rel.para);
     noteFinalPara(wasFinal);
     noteAreaAndFull(beforePct);
+    noteCompletions();
     save();
     withScroll(renderBook);
     if (window.BBNTutorial) window.BBNTutorial.onName(rel.id);
@@ -1406,6 +1467,7 @@
     state.split0 = idealSplit(spot);
     state.split = state.split0;
     state.rimTold = false;
+    if (spot && spot.id === "read") showTeacherNote();
   }
   function toggleWatch() {
     const L = loc();
@@ -1485,7 +1547,8 @@
 
   function update(dt) {
     const qeOk = !window.BBNTutorial || !window.BBNTutorial.allowQE || window.BBNTutorial.allowQE();
-    if (qeOk && state.past && state.screen === "play" && !state.book && !state.dialog && !state.coach && !dialogueVisible()) {
+    const tutorQe = !!(window.BBNTutorial && window.BBNTutorial.state && window.BBNTutorial.state.step === "qe");
+    if (qeOk && state.past && state.screen === "play" && !state.book && (tutorQe || (!state.dialog && !state.coach && !dialogueVisible()))) {
       if (down.has("KeyQ")) state.split -= dt * 1.15;
       if (down.has("KeyE")) state.split += dt * 1.15;
       state.split = wrapAng(state.split);
@@ -1831,7 +1894,23 @@
       ctx.restore();
       return;
     }
-    drawStarlight(e.x - w / 2 + 2, e.y + h / 2 - 2, 1);
+    drawRedTriangle(e.x, e.y - h / 2 - 8);
+  }
+  function drawRedTriangle(x, y) {
+    const bob = Math.sin(time * 4.2) * 3;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.fillStyle = "#d21f1f";
+    ctx.strokeStyle = "#5c0d0d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 16);
+    ctx.lineTo(-12, -8);
+    ctx.lineTo(12, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
   function drawClueShape(e) {
     const found = e.clueId && state.clues.has(e.clueId);
@@ -2146,7 +2225,7 @@
   function drawRange(w, strong) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 2.4);
     ctx.beginPath();
-    ctx.arc(w.x, w.y, 74 + pulse * 10, 0, Math.PI * 2);
+    ctx.arc(w.x, w.y, SPOT - 6 + pulse * 6, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255, 214, 120, " + (0.16 + pulse * 0.1) + ")";
     ctx.fill();
     ctx.beginPath();
@@ -2167,7 +2246,12 @@
   }
   function drawWatchIcon(w, active) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 3);
-    const near = Math.hypot(state.px - w.x, state.py - w.y) < SPOT;
+    const near = Math.hypot(state.px - w.x, state.py - w.y) <= SPOT;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, SPOT - 4 + pulse * 4, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 232, 170, " + (0.55 + pulse * 0.3) + ")";
+    ctx.lineWidth = 3;
+    ctx.stroke();
     ctx.beginPath();
     ctx.arc(w.x, w.y, 42 + pulse * 6 + (near ? 5 : 0), 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255, 220, 130, " + (0.22 + pulse * 0.16) + ")";
@@ -2228,7 +2312,10 @@
     return "本區線索 " + found + "/" + list.length;
   }
   function syncHud() {
-    if (state.screen !== "play") return;
+    if (state.screen !== "play") {
+      syncQuestGuide();
+      return;
+    }
     const L = loc();
     el.locName.textContent = L.name;
     el.locEra.textContent = eraText();
@@ -2251,6 +2338,36 @@
     if (el.watchBtn && !el.watchBtn.querySelector("span")) el.watchBtn.textContent = "懷錶";
     el.watchBtn.classList.toggle("live", !!spot);
     el.watchBtn.classList.toggle("onpast", !!state.past);
+    syncQuestGuide();
+  }
+  function questLines() {
+    const tutor = window.BBNTutorial && window.BBNTutorial.state;
+    if (tutor && tutor.active && !tutor.done && (tutor.step === "find-clue" || tutor.step === "sugar-talk")) {
+      return ["前往紅色三角型標示處"];
+    }
+    if (percent() >= 100) return ["已經調查完畢，可以在記錄簿中按繳交"];
+    const lines = [];
+    if (state.loc && locCluesDone(state.loc)) {
+      lines.push("●此區調查的差不多了，可以去其他地圖看看");
+      lines.push("●任務2：在記錄簿完成人物檔案");
+      lines.push("●任務3：在記錄簿完成劇情補全");
+      lines.push("●任務1：讓還原度到達100%並繳交");
+    } else {
+      lines.push("●任務3：在此處與人物對話或找尋線索");
+      lines.push("●任務2：在記錄簿推理謎題增加還原度");
+      lines.push("●任務1：讓還原度到達100%並按繳交");
+    }
+    const L = loc();
+    if (L && L.watches && L.watches.length > 1) lines.push("此區域有上下兩個探索點");
+    return lines;
+  }
+  function syncQuestGuide() {
+    const box = document.getElementById("quest-guide");
+    if (!box) return;
+    const show = state.screen === "play" && !state.book;
+    box.classList.toggle("hidden", !show);
+    if (!show) return;
+    box.innerHTML = questLines().map((line) => `<p>${esc(line)}</p>`).join("");
   }
 
   function worldFromEvent(ev) {
@@ -2436,6 +2553,10 @@
     window.addEventListener("keydown", (ev) => {
       if (!dialogueVisible()) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if ((ev.code === "KeyQ" || ev.code === "KeyE") && window.BBNTutorial && window.BBNTutorial.state && window.BBNTutorial.state.step === "qe") {
+        down.add(ev.code);
+        return;
+      }
       if (ev.code === "Space" || ev.code === "Enter" || ev.code === "KeyF") {
         block(ev);
         if (!ev.repeat) advanceOpenDialogue();
@@ -2530,6 +2651,8 @@
     syncFullscreenBtn();
     lockViewportZoom();
     document.getElementById("coach-ok").addEventListener("click", dismissCoach);
+    const noteClose = document.getElementById("teacher-note-close");
+    if (noteClose) noteClose.addEventListener("click", hideTeacherNote);
     for (const btn of el.book.querySelectorAll("[data-tab]")) {
       btn.addEventListener("click", () => {
         state.tab = btn.dataset.tab;
@@ -3173,6 +3296,8 @@
   resize();
   if (!SHOT) load();
   const problems = selfCheck();
+  holdNotes = false;
+  hideTeacherNote();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
     dialogueVisible, charScale: CHAR_SCALE,
