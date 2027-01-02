@@ -77,7 +77,7 @@ body.v2 #book { z-index: 14; }
 body.v2.book-open .ppt-stage { z-index: 40; }
 body.v2 #dialog { z-index: 200; }
 body.v2 #coach { z-index: 23; }
-body.v2 #submit-view { z-index: 24; }
+body.v2 #submit-view { z-index: 140; }
 body.v2 #toast { z-index: 110; }
 body.v2 #flash { z-index: 26; }
 body.v2 .ppt-chrome-frame { z-index: 3; }
@@ -232,11 +232,11 @@ body.v2 #screen-ending .ending-folder .para p {
 body.v2 #screen-letter .letter {
   width: min(980px, 72vw);
   min-height: min(78vh, 760px);
-  background: url("../assets/ui/paper.jpg") center/cover;
+  background: url("../assets/ui/letter_paper.png") center/100% 100% no-repeat;
   color: #381d16;
-  box-shadow: 0 0 0 2px #c48127, 0 0 0 5px #5a2d16, 0 0 0 7px #ecc27d, 0 18px 40px rgba(0,0,0,0.45);
-  border-radius: 2px;
-  padding: 42px 56px 36px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+  border-radius: 0;
+  padding: 64px 78px 58px;
   overflow: hidden;
 }
 body.v2 #screen-letter .folder::after { display: none; }
@@ -255,9 +255,9 @@ body.v2 .letter-rule::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
   background: #ecc27d; transform: translate(-50%, -50%) rotate(45deg);
 }
-body.v2 #letter-body { position: relative; z-index: 3; max-width: 100%; padding-right: 72px; }
-body.v2 #screen-letter .body { font-family: "Noto Serif TC", serif; font-weight: 400; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.85; color: #381d16; margin: 0 0 10px; }
-body.v2 #screen-letter .sign { color: #88271e; font-weight: 700; position: relative; z-index: 3; }
+body.v2 #letter-body { position: relative; z-index: 3; max-width: 100%; padding-right: 148px; }
+body.v2 #screen-letter .body { font-family: "Noto Serif TC", serif; font-weight: 700; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.85; color: #381d16; margin: 0 0 10px; }
+body.v2 #screen-letter .sign { color: #88271e; font-weight: 700; position: relative; z-index: 3; padding-right: 148px; }
 body.v2 #screen-letter .waxseal {
   display: block; position: absolute; right: 28px; bottom: 92px; width: 118px; height: 140px;
   object-fit: contain; pointer-events: none; z-index: 4;
@@ -318,7 +318,7 @@ body.v2 #screen-map.on {
 @media (max-width: 1400px), (max-height: 800px) {
   body.v2 #screen-map.on { padding-top: 58px; }
   body.v2 #screen-map .map-head h2 { font-size: 34px; }
-  body.v2 #screen-map .map-lead { font-size: 15px; }
+  body.v2 #screen-map .map-lead { font-size: 20px; }
 }
 body.v2 .map-wrap {
   width: min(1680px, 96vw);
@@ -334,7 +334,7 @@ body.v2 .map-head h2 {
   background: linear-gradient(100deg, #b66b20, #fff6bb 14%, #dc9130 28%, #ffffd9 40%, #f9c76b 52%, #b76d24 66%, #ffe996 80%, #fffbca 90%, #c48127);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-body.v2 .map-lead { margin: 4px 0 0; color: #ffedc5; font-family: "Noto Sans TC", sans-serif; font-size: 18px; }
+body.v2 .map-lead { margin: 4px 0 0; color: #ffedc5; font-family: "Noto Sans TC", sans-serif; font-size: 22px; }
 body.v2 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: stretch; flex: 1; min-height: 0; }
 body.v2 .map-frame { aspect-ratio: auto; background: none; box-shadow: none; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
 body.v2 .town-fit { aspect-ratio: 1344 / 756; }
@@ -464,6 +464,13 @@ body.v2 .era-badge {
 body.v2 .era-badge.past { background: linear-gradient(180deg, #bd3a1e, #630a12); color: #ffedc5; }
 body.v2 .locplate h2 { color: #ffedc5; font-size: 26px; letter-spacing: 0.08em; }
 body.v2 .era { color: #ecc27d; font-size: 14px; }
+body.v2 .loc-clues {
+  margin-top: 4px;
+  color: #ffe7b0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
 body.v2 .pctplate { top: 22px; right: 22px; min-width: 156px; padding: 12px 16px 12px; text-align: right; }
 body.v2 .pctplate .k { display: block; letter-spacing: 0.14em; }
 body.v2 .pctplate strong { display: block; color: #ecc27d; font-size: 32px; line-height: 1.1; margin: 2px 0; }
@@ -478,16 +485,21 @@ body.v2 .hintbar {
 }
 body.v2 .prompt { bottom: 118px; }
 body.v2 #btn-watch {
-  right: 18px; bottom: 118px; width: 132px; height: 124px;
+  right: 28px; bottom: 122px; width: 132px; height: 124px;
   padding: 0; border: 0; border-radius: 0;
-  background: url("../assets/ui/watch-hud.svg") center/contain no-repeat;
-  box-shadow: none; color: #381d16;
-  font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 22px; letter-spacing: 0.08em;
+  background: url("../assets/ui/pocket_watch.png") center 4px / 78px 96px no-repeat;
+  box-shadow: none; color: #f6efe2;
+  font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 15px; letter-spacing: 0.12em;
   position: fixed;
 }
 body.v2 #btn-watch span {
-  position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; bottom: 1px; top: auto; transform: translateX(-50%);
   pointer-events: none;
+  color: #f6efe2;
+  background: rgba(28, 12, 8, 0.72);
+  padding: 1px 8px 2px;
+  border-radius: 3px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
 }
 body.v2 #btn-watch.live { box-shadow: none; filter: drop-shadow(0 0 14px rgba(255, 214, 120, 0.75)); }
 body.v2 #btn-watch.onpast { filter: grayscale(0.35) brightness(1.05); }
@@ -694,13 +706,13 @@ body[data-screen="map"] #tutor-spot-player {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.08); opacity: 0.82; }
 }
-#tutor-arrow {
+#tutor-arrow, #tutor-arrow-b {
   position: absolute; width: 0; height: 0; pointer-events: none;
-  border-left: 12px solid transparent;
-  border-right: 12px solid transparent;
-  border-top: 22px solid #ffce71;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 26px solid #e23b2f;
   transform: translate(-50%, -100%);
-  filter: drop-shadow(0 2px 0 #6b3a14);
+  filter: drop-shadow(0 2px 0 #6b1410);
   animation: tutor-bob 0.9s ease-in-out infinite;
   z-index: 3;
 }
@@ -729,7 +741,7 @@ body[data-screen="map"] #tutor-spot-player {
   border: 1px solid rgba(201, 154, 78, 0.55);
   padding: 6px 12px; letter-spacing: 0.12em; font-size: 13px;
 }
-#tutor-text { margin: 0; font-size: 22px; line-height: 1.55; color: #261e18; }
+#tutor-text { margin: 0; font-size: 26px; line-height: 1.5; color: #261e18; font-weight: 700; }
 #tutor-text .tutor-key { color: #9b1c1c; font-weight: 700; }
 
 #envelope-stage {
@@ -738,33 +750,30 @@ body[data-screen="map"] #tutor-spot-player {
 }
 .envelope-card {
   position: absolute; left: 50%; top: 50%;
-  width: min(420px, 78vw); height: 250px;
+  width: min(520px, 82vw); height: min(500px, 72vh);
   transform: translate(-50%, -50%);
-  background:
-    linear-gradient(180deg, #f4e2b8, #e2c48a);
-  border: 2px solid #c48127;
-  box-shadow: 0 0 0 5px #5a2d16, 0 18px 40px rgba(0,0,0,0.45);
+  background: none;
+  border: 0;
+  box-shadow: none;
   cursor: pointer;
 }
-.envelope-flap {
-  position: absolute; left: 0; right: 0; top: 0; height: 118px;
-  background: linear-gradient(180deg, #edd39a, #d7b06a);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transform-origin: top center;
-  transition: transform 0.35s ease;
+.envelope-art {
+  position: absolute; inset: 0 0 36px;
+  width: 100%; height: calc(100% - 36px);
+  object-fit: contain;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
 }
-.envelope-card.open .envelope-flap { transform: rotateX(180deg); }
-.envelope-wax {
-  position: absolute; left: 50%; top: 78px; width: 78px; height: 92px;
-  transform: translateX(-50%);
-}
+.envelope-open { opacity: 0; }
+.envelope-card.open .envelope-closed { opacity: 0; }
+.envelope-card.open .envelope-open { opacity: 1; }
 .envelope-tip {
-  position: absolute; left: 0; right: 0; bottom: 18px;
-  margin: 0; text-align: center; color: #6a241c; letter-spacing: 0.12em; font-weight: 700;
+  position: absolute; left: 0; right: 0; bottom: 4px;
+  margin: 0; text-align: center; color: #f3e0b8; letter-spacing: 0.12em; font-weight: 700;
 }
 
 #end-cinema {
-  position: fixed; inset: 0; z-index: 70;
+  position: fixed; inset: 0; z-index: 150;
   display: grid; place-items: center;
   background: #050303; color: #f6e7c4;
   padding: 56px 32px 96px;
@@ -779,7 +788,30 @@ body[data-screen="map"] #tutor-spot-player {
 }
 #end-cinema-text .keep-phrase { white-space: nowrap; }
 #end-cinema-text.on { opacity: 1; }
-#end-cinema-actions { position: absolute; left: 0; right: 0; bottom: 36px; justify-content: center; }
+#end-cinema-actions { position: absolute; left: 0; right: 0; bottom: 36px; justify-content: center; gap: 18px; }
+body.v2 #submit-view .submit-actions button,
+#submit-view .submit-actions button {
+  min-width: 168px;
+  width: 168px;
+  min-height: 78px;
+  height: 78px;
+  font-size: 22px;
+  padding: 0 18px;
+  letter-spacing: 0.16em;
+}
+body.v2 #end-cinema-actions button,
+#end-cinema-actions button {
+  min-width: 280px;
+  min-height: 84px;
+  font-size: 30px;
+  padding: 16px 40px;
+  letter-spacing: 0.12em;
+}
+body:has(#submit-view:not(.hidden)) #btn-fullscreen,
+body:has(#end-cinema:not(.hidden)) #btn-fullscreen {
+  visibility: hidden;
+  pointer-events: none;
+}
 
 /* Detective dialogue: portrait, nameplate, ink-cloud box, continue arrow */
 #dialog, #tutor-dialog {
@@ -823,6 +855,14 @@ body.v2 #dialog { z-index: 200; }
   color: #261e18;
   box-shadow: none;
 }
+#dlg-text, #tutor-text {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-weight: 700;
+}
 #dialog.has-portrait .dlg-panel, #tutor-dialog .dlg-panel { padding-left: 118px; }
 #dialog .who, #tutor-who {
   position: absolute;
@@ -845,7 +885,7 @@ body.v2 #dialog { z-index: 200; }
   text-shadow: 0 1px 0 rgba(40, 12, 8, 0.65);
 }
 #dialog .who:empty, #dialog:not(.has-speaker) .who { display: none; }
-#dialog p, #tutor-text { color: #261e18; }
+#dialog p, #tutor-text { color: #261e18; font-weight: 700; }
 #dialog .tag { color: #5a2a22; }
 .dlg-arrow {
   position: absolute;
@@ -887,6 +927,51 @@ body.v2 #btn-fullscreen {
   top: auto;
   bottom: 54px;
   z-index: 210;
+  max-height: calc(100vh - 24px);
+}
+#dialog.clue-inspect .dlg-panel {
+  min-height: 168px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 34px 78px 42px 86px;
+}
+#dialog.clue-inspect #dlg-text {
+  background: none;
+  padding: 0;
+  font-weight: 700;
+  overflow: hidden;
+}
+#dialog.clue-inspect .clue-photo {
+  float: left;
+  width: 128px;
+  height: 128px;
+  margin: 0 16px 8px 0;
+}
+#dialog.clue-inspect .poem-vertical {
+  height: auto;
+  margin: 6px auto;
+  letter-spacing: 0.08em;
+}
+#dialog.clue-inspect .code-line {
+  font-size: 20px;
+  line-height: 1.45;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#dialog .peek-again {
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #5c4332;
+}
+#dialog.clue-inspect #dlg-buttons {
+  margin-top: 6px;
+}
+#dialog.clue-inspect .dlg-arrow {
+  display: none;
 }
 body.v2 #dialog.clue-inspect { z-index: 210; }
 body.tutor-on #dialog.clue-inspect {
@@ -926,8 +1011,9 @@ body.tutor-on.book-open #tutor-dialog.no-portrait .dlg-panel {
   padding-left: 56px;
 }
 body.tutor-on.book-open #tutor-text {
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.45;
+  font-weight: 700;
 }
 body.dialog-open:not([data-tutor="open-book"]) #hud button,
 body.dialog-open:not([data-tutor="open-book"]) #btn-watch,
@@ -946,7 +1032,7 @@ body.dialogue-lock #btn-submit,
 body.dialogue-lock #screen-map .pin,
 body.dialogue-lock #screen-map .place-card,
 body.dialogue-lock #view {
-  cursor: not-allowed;
+  cursor: default;
 }
 body.dialogue-lock #dialog,
 body.dialogue-lock #dialog .dlg-panel,
@@ -972,25 +1058,30 @@ body.clue-with-dialog #dialog.clue-inspect .clue-photo {
   width: 112px;
   height: 112px;
 }
-body.book-short #book.ledger .pcard.v2card { padding: 6px 8px 6px; gap: 3px; min-height: 0; }
-body.book-short #book.ledger .pcard.v2card .goldface { width: 42px; height: 42px; }
-body.book-short #book.ledger .pcard.v2card h3 { font-size: 16px; }
-body.book-short #book.ledger .pcard.v2card .bio { -webkit-line-clamp: 1; font-size: 11px; }
-body.book-short #book.ledger .pcard.v2card .pslots { gap: 2px; }
-body.book-short #book.ledger .pcard.v2card .slotline { font-size: 12px; }
+body.book-short #book.ledger .pcard.v2card { padding: 8px 10px 8px; gap: 6px; min-height: min-content; overflow: visible; }
+body.book-short #book.ledger .pcard.v2card .goldface { width: 58px; height: 58px; }
+body.book-short #book.ledger .pcard.v2card h3 { font-size: 24px; margin: 0; padding-bottom: 2px; font-weight: 700; }
+body.book-short #book.ledger .pcard.v2card .bio { display: block; -webkit-line-clamp: unset; font-size: 14px; line-height: 1.32; min-height: 0; font-weight: 700; overflow: visible; }
+body.book-short #book.ledger .pcard.v2card .pslots { gap: 4px; margin-top: 4px; }
+body.book-short #book.ledger .pcard.v2card .slotline { font-size: 17px; font-weight: 700; }
 body.book-short #book.ledger .pcard.v2card .slot,
 body.book-short #book.ledger .pcard.v2card .filled {
-  min-height: 20px;
-  padding: 1px 6px;
-  font-size: 12px;
+  min-height: 28px;
+  padding: 3px 6px;
+  font-size: 16px;
+  font-weight: 700;
 }
-body.book-short #book.ledger .v2sheet .people-grid { gap: 6px; }
+body.book-short #book.ledger .v2sheet .people-grid { gap: 8px; grid-auto-rows: minmax(min-content, 1fr); height: 100%; min-height: 0; align-content: stretch; }
+body.book-short #book.ledger .v2sheet .people-top { overflow: hidden; }
+body.book-short #book.ledger .v2sheet .colscroll { overflow: auto; }
+body.book-short #book.ledger .v2pool { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+body.book-short #book.ledger .v2pool .chip { padding: 4px 10px; font-size: 14px; }
 body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 
 @media (max-width: 980px) {
   body.v2 .map-layout { grid-template-columns: 1fr; }
   body.v2 .letter-ornament { transform: translate(-50%, -50%) scale(0.42); }
-  body.v2 #screen-letter .letter { width: min(980px, 92vw); padding: 28px 22px; }
+  body.v2 #screen-letter .letter { width: min(980px, 92vw); padding: 48px 52px 44px; }
   body.v2 #screen-help .controls-list li { grid-template-columns: 1fr; gap: 6px; }
   #dialog .dlg-portrait, #tutor-dialog .dlg-portrait { height: 280px; }
   #dialog .dlg-panel, #tutor-dialog .dlg-panel { padding: 28px 52px 36px 56px; }
@@ -1003,6 +1094,188 @@ body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 /* 教學線索剛找到時，線索框保持清楚可讀；對話結束前鎖住其他按鈕 */
 body.v2 #dialog.clue-inspect.clue-pending { z-index: 210; pointer-events: none; }
 body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
+@media (max-width: 1400px), (max-height: 800px) {
+  body.v2 #btn-watch {
+    right: 36px;
+    bottom: 112px;
+  }
+  body.v2 #screen-letter .letter {
+    width: min(900px, 84vw);
+    min-height: 0;
+    height: min(700px, calc(100vh - 36px));
+    max-height: calc(100vh - 36px);
+    padding: 40px 54px 32px;
+  }
+  body.v2 #screen-letter .lt-title { font-size: 32px; }
+  body.v2 #screen-letter .lt-date { font-size: 18px; }
+  body.v2 #screen-letter .body { font-size: 14px; line-height: 1.55; margin: 0 0 6px; }
+  body.v2 #screen-letter .waxseal { right: 18px; bottom: 72px; width: 84px; height: 100px; }
+  body.v2 #letter-body { padding-right: 112px; }
+  body.v2 #screen-letter .sign { padding-right: 112px; }
+  body.v2 #screen-letter .body { font-weight: 700; }
+}
+@media (max-height: 800px) {
+  #dialog, #tutor-dialog { bottom: 8px; max-height: calc(100vh - 16px); }
+  #dialog .dlg-panel, #tutor-dialog .dlg-panel {
+    min-height: 148px;
+    max-height: calc(100vh - 16px);
+    padding: 28px 64px 34px 72px;
+  }
+  #dialog.has-portrait .dlg-panel, #tutor-dialog .dlg-panel { padding-left: 108px; }
+  #dialog p, #tutor-text { font-size: 24px; line-height: 1.45; font-weight: 700; }
+  #dialog.clue-inspect { bottom: 8px; max-height: calc(100vh - 16px); }
+  #dialog.clue-inspect .dlg-panel {
+    min-height: 148px;
+    max-height: calc(100vh - 16px);
+    padding: 28px 64px 34px 72px;
+  }
+  #dialog.clue-inspect p { font-size: 22px; line-height: 1.4; }
+  #dialog.clue-inspect .clue-photo { width: 112px; height: 112px; margin: 0 auto 6px; }
+  #dialog .poem-vertical, .detail .poem-vertical { height: auto; margin: 2px auto; }
+  #dialog.clue-inspect .poem-vertical { height: auto; margin: 4px auto; letter-spacing: 0.04em; }
+  #dialog .code-line, .detail .code-line { font-size: 18px; }
+  #dialog.clue-inspect .code-line { font-size: 18px; line-height: 1.35; letter-spacing: 0.04em; }
+  #dialog.clue-inspect #dlg-text { padding: 0; background: none; }
+}
+
+/* 水墨暈染：紀錄簿格子、劇情、人物檔案、關係圖、劇情總結 */
+body.v2 .sheet.bag .tile:not(.miss) {
+  background: #f7f4ee url("../assets/ui/ink_tile.jpg") center/cover;
+  color: #1a120c;
+  border-color: rgba(70, 58, 48, 0.28);
+}
+body.v2 .sheet.bag .tile:not(.miss) i,
+body.v2 .sheet.bag .tile:not(.miss) span { color: #1a120c; font-weight: 700; }
+body.v2 .sheet.bag .tile.on {
+  background: #fff8e4;
+  border-color: #f0c36a;
+  box-shadow: 0 0 0 3px #f0c36a, 0 0 18px rgba(255, 214, 120, 0.95);
+}
+body.v2 .detail,
+body.v2 .story,
+body.v2 .pcard.v2card,
+body.v2 .v2sheet .story {
+  background: #f4f1ea url("../assets/ui/ink_panel.jpg") center/cover;
+  color: #1a120c;
+}
+body.v2 .detail h3,
+body.v2 .detail p,
+body.v2 .detail .where,
+body.v2 .dragbox p { color: #1a120c; }
+body.v2 .detail .where,
+body.v2 .dragbox p { color: #2c2118; }
+body.v2 .v2sheet .story .lead,
+body.v2 .v2sheet .prow p,
+body.v2 .v2sheet .prow.locked,
+body.v2 .v2sheet .prow.locked p,
+body.v2 .prow.locked,
+body.v2 .prow.locked p { color: #1a120c; }
+body.v2 .v2sheet .prow .pno,
+body.v2 .v2sheet .prow.locked .pno { color: #6a241c; }
+body.v2 .lockbadge { color: #3a2a20; }
+body.v2 .pcard.v2card h3,
+body.v2 .pcard.v2card .bio,
+body.v2 .pcard.v2card .slotline > span,
+body.v2 .pcard.v2card .filled { color: #1a120c; }
+body.v2 .pcard.v2card .bio-hidden { color: #3a2c22; }
+body.v2 .pcard.v2card .slot { color: #2c2118; background: rgba(255, 253, 248, 0.72); border-color: #6a5340; }
+body.v2 .web {
+  background: #f3f0e8 url("../assets/ui/ink_panel.jpg") center/cover;
+  box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40;
+}
+body.v2 .web h3 { color: #1a120c; }
+body.v2 .web .fine,
+body.v2 .web .rel-hint { color: #241810; font-weight: 700; }
+body.v2 .web .edge-line { stroke: #3d2c22; stroke-width: 2.2; }
+body.v2 .web .node-name,
+body.v2 .web .edge-word {
+  fill: #1a100c;
+  stroke: #fffdf8;
+  stroke-width: 4.5px;
+  paint-order: stroke fill;
+  font-weight: 700;
+}
+body.v2 #submit-view article,
+body.v2 #submit-view > article {
+  width: min(760px, calc(100% - 48px));
+  max-height: calc(100% - 36px);
+  background: url("../assets/ui/vertical_burnt_paper.png") center / 100% 100% no-repeat;
+  color: #1a120c;
+  padding: 56px 64px 48px;
+  border: 0;
+  box-shadow: none;
+}
+body.v2 #submit-view h2,
+body.v2 #submit-view p,
+body.v2 #submit-view .eyebrow { color: #1a120c; }
+body.v2 #submit-view .submit-notice { color: #6a241c; }
+body.v2 #screen-ending .ending-folder {
+  background: #f4f1ea url("../assets/ui/ink_panel.jpg") center/cover;
+  color: #1a120c;
+}
+body.v2 #screen-ending .ending-folder h2,
+body.v2 #screen-ending .ending-folder p,
+body.v2 #screen-ending .ending-folder .para h3,
+body.v2 #screen-ending .ending-folder .para p { color: #1a120c; }
+
+.quest-guide {
+  position: absolute;
+  right: 22px;
+  top: 148px;
+  width: min(320px, 30vw);
+  padding: 10px 12px;
+  pointer-events: none;
+  color: #2a1810;
+  background: rgba(247, 242, 230, 0.94);
+  border: 2px solid #c99a4e;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #5a2d16, 0 8px 18px rgba(0,0,0,0.35);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.45;
+  z-index: 11;
+}
+.quest-guide p { margin: 0 0 4px; }
+.quest-guide.hidden { display: none; }
+body.book-open .quest-guide,
+body.dialogue-lock .quest-guide { display: none; }
+
+#teacher-note {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 6, 4, 0.55);
+}
+#teacher-note.hidden { display: none; }
+.teacher-note-paper {
+  width: min(640px, 86vw);
+  padding: 36px 40px 28px;
+  background: #f4f1ea url("../assets/ui/ink_panel.jpg") center/cover;
+  color: #1a120c;
+  border: 2px solid #c99a4e;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+}
+.teacher-note-paper .eyebrow {
+  margin: 0 0 12px;
+  color: #6a241c;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.teacher-note-paper p {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.7;
+  font-weight: 700;
+  color: #1a120c;
+}
+.teacher-note-paper .stamp { margin-top: 8px; }
+
+@media (max-width: 1400px), (max-height: 800px) {
+  .quest-guide { top: 156px; right: 12px; width: min(280px, 34vw); font-size: 12px; padding: 8px 10px; }
+  .teacher-note-paper p { font-size: 16px; }
+}
 
 /* 圖一：教學對話時，人物檔案皮革背景往下延長，蓋住下方花紋，外框線留在上面 */
 body.v2.tutor-on.book-open.dialog-open::before {

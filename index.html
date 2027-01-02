@@ -13,7 +13,7 @@
   <link rel="icon" href="data:,">
 </head>
 <body class="v2" data-screen="title">
-  <script>try{if(localStorage.getItem("shaoshu-skin")==="graybox"){document.body.classList.remove("v2");document.body.classList.add("v1");}}catch(e){}</script>
+  <script>try{localStorage.removeItem("shaoshu-skin");}catch(e){}</script>
   <button type="button" class="ppt-btn secondary" id="btn-fullscreen" aria-pressed="false">全螢幕</button>
 
   <div class="ppt-stage" aria-hidden="true">
@@ -70,7 +70,6 @@
             <li><span class="keys"><kbd>空白鍵</kbd></span><span>在光圈內放下懷錶，回到原處再按一次收回。</span></li>
             <li><span class="keys"><kbd>Q</kbd><kbd>E</kbd></span><span>轉動懷錶分界。扇形內是過去，外面是現在。</span></li>
             <li><span class="keys"><kbd>Tab</kbd><kbd>M</kbd></span><span>按 Tab 開啟紀錄簿，按 M 查看地圖。</span></li>
-            <li><span class="keys"><kbd>G</kbd></span><span>切換白膜與圖片，保留線索和所在位置。</span></li>
           </ul>
         </div>
       </div>
@@ -215,6 +214,7 @@
       <div class="loc-copy">
         <h2 id="loc-name">教員宿舍與後院</h2>
         <div class="era" id="loc-era">民國一一五年</div>
+        <div class="loc-clues" id="loc-clues">本區線索 0/0</div>
         <p class="goal" id="loc-goal"></p>
       </div>
     </div>
@@ -224,11 +224,9 @@
       <div class="bar"><span id="hud-bar"></span></div>
       <div class="k" id="hud-clues">線索 0/0</div>
     </div>
+    <aside id="quest-guide" class="quest-guide" aria-live="polite"></aside>
     <div class="sidebtns">
       <button type="button" class="ppt-btn primary" id="btn-book">紀錄簿</button>
-      <button type="button" class="ppt-btn secondary" id="btn-render" title="切換白膜與圖片（G）">
-        <span data-mode="graybox">白膜</span><span class="sep">/</span><span data-mode="art">圖片</span>
-      </button>
       <button type="button" class="ppt-btn secondary" id="btn-leave">地圖</button>
     </div>
     <div class="hintbar">
@@ -237,7 +235,6 @@
       <span><kbd>Q</kbd> <kbd>E</kbd> 轉分界</span>
       <span><kbd>Tab</kbd> 紀錄簿</span>
       <span><kbd>M</kbd> 地圖</span>
-      <span><kbd>G</kbd> 白膜／圖片</span>
     </div>
     <div class="prompt" id="prompt"></div>
     <button type="button" id="btn-watch" aria-label="懷錶"><span>懷錶</span></button>
@@ -264,11 +261,12 @@
   </aside>
 
   <div id="submit-view" class="hidden" role="dialog">
+    <div class="submit-art" aria-hidden="true"></div>
     <article>
       <p class="eyebrow">提交紀錄簿</p>
       <h2>還原的故事</h2>
       <div id="submit-body"></div>
-      <div class="row">
+      <div class="row submit-actions">
         <button type="button" class="ghost ppt-btn secondary" id="submit-continue">繼續遊戲</button>
         <button type="button" class="stamp ppt-btn primary" id="submit-end">結束遊戲</button>
       </div>
@@ -304,6 +302,14 @@
     </div>
   </div>
 
+  <div id="teacher-note" class="hidden" role="dialog" aria-label="陳清源的獨白">
+    <article class="teacher-note-paper">
+      <p class="eyebrow">教員宿舍　夜記</p>
+      <div id="teacher-note-body"></div>
+      <button type="button" class="stamp ppt-btn primary" id="teacher-note-close">收起</button>
+    </article>
+  </div>
+
   <div id="toast" role="status">
     <span class="toast-kicker"></span>
     <strong class="toast-title"></strong>
@@ -317,6 +323,7 @@
     <div id="tutor-spot-b" class="hidden"></div>
     <div id="tutor-spot-player" class="hidden"></div>
     <div id="tutor-arrow" class="hidden" aria-hidden="true"></div>
+    <div id="tutor-arrow-b" class="hidden" aria-hidden="true"></div>
     <svg id="tutor-drag" class="hidden" aria-hidden="true"></svg>
     <button type="button" id="tutor-skip">跳過教學</button>
   </div>
@@ -332,8 +339,8 @@
 
   <div id="envelope-stage" class="hidden">
     <div class="envelope-card" id="envelope-card">
-      <div class="envelope-flap"></div>
-      <img class="envelope-wax" src="assets/ui/ornaments/wax-seal.svg" alt="">
+      <img class="envelope-art envelope-closed" src="assets/ui/envelope_closed.png" alt="">
+      <img class="envelope-art envelope-open" src="assets/ui/envelope_open.png" alt="">
       <p class="envelope-tip">滑動或點擊拆開火漆印信封</p>
     </div>
   </div>

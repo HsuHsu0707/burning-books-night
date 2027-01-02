@@ -1,38 +1,19 @@
 (function () {
   const world = window.DOUNAN;
-  const { CLUES, PARAS, RELS, PEOPLE, LETTER, BIG_HEAD, BIG_TAIL, slotName } = world;
-  let LOCS = world.LOCS;
-  let PROPS = world.PROPS;
-  let ENTITIES = world.ENTITIES;
-  const SKIN_KEY = "shaoshu-skin";
-  function readSkin() {
-    const q = params.get("skin");
-    if (q === "graybox" || q === "art") return q;
-    if (SHOT) return "art";
-    try {
-      const saved = localStorage.getItem(SKIN_KEY);
-      if (saved === "graybox" || saved === "art") return saved;
-    } catch (err) { /* private mode */ }
-    return "art";
-  }
-  function applyLayout(mode) {
-    if (mode === "graybox") {
-      LOCS = world.GRAY_LOCS;
-      PROPS = world.GRAY_PROPS;
-      ENTITIES = world.GRAY_ENTITIES;
-    } else {
-      LOCS = world.LOCS;
-      PROPS = world.PROPS;
-      ENTITIES = world.ENTITIES;
-    }
-  }
+  const { CLUES, PARAS, RELS, PEOPLE, LETTER, BIG_HEAD, BIG_TAIL, slotName, WHISPER, TEACHER_NOTE } = world;
+  const LOCS = world.LOCS;
+  const PROPS = world.PROPS;
+  const ENTITIES = world.ENTITIES;
+  try { localStorage.removeItem("shaoshu-skin"); } catch (err) { /* private mode */ }
   const KEY = "shaoshu-demo-v3";
   const params = new URLSearchParams(location.search);
   const SHOT = params.get("shot");
   const DEBUG = params.has("debug");
   const REACH = 88;
+  const CHAR_SCALE = 1.5;
+  const PLAYER_RADIUS = 12 * CHAR_SCALE;
   const SWEEP = 160 * Math.PI / 180;
-  const SPOT = 58;
+  const SPOT = 110;
 
   const canvas = document.getElementById("view");
   let ctx = canvas.getContext("2d");
@@ -59,12 +40,12 @@
     locName: document.getElementById("loc-name"),
     locEra: document.getElementById("loc-era"),
     locGoal: document.getElementById("loc-goal"),
+    locClues: document.getElementById("loc-clues"),
     hudPct: document.getElementById("hud-pct"),
     hudClues: document.getElementById("hud-clues"),
     hudBar: document.getElementById("hud-bar"),
     locEraBadge: document.getElementById("loc-era-badge"),
     watchBtn: document.getElementById("btn-watch"),
-    renderBtn: document.getElementById("btn-render"),
     continueBtn: document.getElementById("btn-continue"),
     resetBtn: document.getElementById("btn-reset"),
     ending: document.getElementById("ending-body"),
@@ -95,6 +76,7 @@
     split: 0,
     split0: 0,
     bagId: null,
+    lastClue: null,
     storyWho: "李文雄",
     dialog: null,
     coach: false,
@@ -102,10 +84,14 @@
     taughtRim: false,
     endingSeen: false,
     rimTold: false,
-    renderMode: readSkin(),
+    heardWhisper: false,
+    teacherNoteSeen: false,
+    toldSlots: false,
+    toldStory: false,
   };
-  applyLayout(state.renderMode);
-  const pose = { art: null, graybox: null };
+  let teacherNoteOpen = false;
+  let holdNotes = true;
+  const camFollow = { x: 0, y: 0, scale: 1, ready: false, loc: null };
 
   const down = new Set();
   let time = 0;
@@ -133,11 +119,6 @@
     }
     return SCENE[src];
   }
-  const TEX = {};
-  for (const name of ["wood", "tatami", "yard", "cane"]) {
-    TEX[name] = new Image();
-    TEX[name].src = "assets/tex/tex-" + name + ".jpg";
-  }
   const SPR = {};
   for (const name of ["qy", "xl", "wh", "wx", "zm", "at", "member", "soldier", "shimu", "player", "blade", "wx_flee", "at_blade",
     "player_s0", "player_s1", "player_s2", "player_n0", "player_n1", "player_w0", "player_w1", "player_e0", "player_e1"]) {
@@ -156,8 +137,7 @@
       if (plate.past) list.push(sceneImg(plate.past));
       return list;
     }, []);
-    const texOk = ["wood", "tatami", "yard", "cane"].every((k) => imgReady(TEX[k]));
-    return texOk && imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && Object.keys(CLUE_FOUND_IMG).every((k) => imgReady(CLUE_FOUND_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
+    return imgs.every(imgReady) && Object.keys(CLUE_IMG).every((k) => imgReady(CLUE_IMG[k])) && Object.keys(CLUE_FOUND_IMG).every((k) => imgReady(CLUE_FOUND_IMG[k])) && imgReady(SPR.qy) && imgReady(SPR.player);
   }
   function spriteFor(e) {
     if (e.kind === "silhouette" && !state.revealed.has(e.id)) {
@@ -209,6 +189,7 @@
     return gameDialogVisible() || tutorDialogVisible();
   }
   function paused() {
+    if (teacherNoteOpen) return true;
     if (dialogueVisible()) return true;
     if (window.BBNTutorial && window.BBNTutorial.blocksPlay && window.BBNTutorial.blocksPlay()) return true;
     return state.screen !== "play" || state.book || state.dialog || state.coach || !!state.trans;
@@ -273,6 +254,11 @@
         coachSeen: state.coachSeen,
         taughtRim: state.taughtRim,
         endingSeen: state.endingSeen,
+        heardWhisper: state.heardWhisper,
+        teacherNoteSeen: state.teacherNoteSeen,
+        toldSlots: state.toldSlots,
+        toldStory: state.toldStory,
+        lastClue: state.lastClue,
       }));
     } catch (err) { /* private mode */ }
   }
@@ -294,6 +280,11 @@
       state.coachSeen = !!data.coachSeen;
       state.taughtRim = !!data.taughtRim;
       state.endingSeen = !!data.endingSeen;
+      state.heardWhisper = !!data.heardWhisper;
+      state.teacherNoteSeen = !!data.teacherNoteSeen;
+      state.toldSlots = !!data.toldSlots;
+      state.toldStory = !!data.toldStory;
+      state.lastClue = data.lastClue || null;
       finalParaTold = paraOpen(PARAS[PARAS.length - 1]);
     } catch (err) { /* ignore broken save */ }
   }
@@ -342,6 +333,51 @@
     }, notice ? 2800 : 2200);
     toastBusy = true;
   }
+  function toastSoon(msg) {
+    if (toastBusy) {
+      toastQueue.push({ msg: msg, notice: null });
+      return;
+    }
+    toast(msg);
+  }
+  function locCluesDone(id) {
+    const list = CLUES.filter((c) => c.loc === id);
+    return list.length > 0 && list.every((c) => state.clues.has(c.id));
+  }
+  function noteAreaAndFull(beforePct, locId, wasLocDone) {
+    if (locId && !wasLocDone && locCluesDone(locId)) toastSoon("該區域已經全部調查完成");
+    if (beforePct < 100 && percent() >= 100) toastSoon("調查完畢，可以前往繳交了");
+    noteCompletions();
+  }
+  function storyDone() {
+    return PARAS.every(paraOpen);
+  }
+  function noteCompletions() {
+    if (!state.toldSlots && slotsDone()) {
+      state.toldSlots = true;
+      toastSoon("人物檔案已完成");
+    }
+    if (!state.toldStory && storyDone()) {
+      state.toldStory = true;
+      toastSoon("劇情已補全");
+    }
+  }
+  function hideTeacherNote() {
+    teacherNoteOpen = false;
+    const box = document.getElementById("teacher-note");
+    if (box) box.classList.add("hidden");
+  }
+  function showTeacherNote() {
+    if (holdNotes || state.teacherNoteSeen || teacherNoteOpen) return;
+    const box = document.getElementById("teacher-note");
+    const body = document.getElementById("teacher-note-body");
+    if (!box || !body || !TEACHER_NOTE) return;
+    body.innerHTML = TEACHER_NOTE.map((line) => `<p>${esc(line)}</p>`).join("");
+    box.classList.remove("hidden");
+    teacherNoteOpen = true;
+    state.teacherNoteSeen = true;
+    save();
+  }
   function toastPara(no) {
     const n = String(no).padStart(2, "0");
     toastQueue.push({
@@ -375,6 +411,7 @@
       el.book.classList.add("hidden");
       document.body.classList.remove("book-open");
       closeDialog();
+      hideTeacherNote();
     }
     renderLetter();
     const resume = document.getElementById("btn-resume");
@@ -480,6 +517,7 @@
     closeDialog();
     state.coach = false;
     state.cam = 0;
+    camFollow.ready = false;
     showScreen("play");
     // 切換地點後把焦點從剛點的按鈕移開，否則 M／空白鍵會被按鈕吃掉，看起來像卡住。
     if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
@@ -532,6 +570,7 @@
   }
   function canTouch(e) {
     if (!e || e.loc !== state.loc) return false;
+    if (window.BBNTutorial && window.BBNTutorial.allowWorld && !window.BBNTutorial.allowWorld(e)) return false;
     if (e.era === "past") return !!state.past && e.pastId === state.past && onPastSide(e.x, e.y);
     return !onPastSide(e.x, e.y);
   }
@@ -571,7 +610,7 @@
     let bestD = maxDist;
     for (const w of list) {
       const d = Math.hypot(state.px - w.x, state.py - w.y);
-      if (d < bestD) { best = w; bestD = d; }
+      if (d <= bestD) { best = w; bestD = d; }
     }
     return best;
   }
@@ -592,6 +631,7 @@
   }
   function interact(e) {
     if (!e) return;
+    if (window.BBNTutorial && window.BBNTutorial.allowWorld && !window.BBNTutorial.allowWorld(e)) return;
     if (paused() && !state.dialog) return;
     if (state.dialog) return;
     if (e.kind === "letter") { showScreen("letter"); return; }
@@ -605,7 +645,7 @@
       if (e.hidden && !state.revealed.has(e.id)) {
         if (!state.peeked.has(e.id)) {
           state.peeked.add(e.id);
-          openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.hiddenTag || "【黑影】", color: "#000000", colorBody: "#000000" });
+          openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.hiddenTag || "【黑影】", color: "#000000", colorBody: "#000000", hint: "可以再對話一次" });
         } else {
           state.revealed.add(e.id);
           openDialog("", e.reveal || e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.tag, color: e.color, colorBody: e.color });
@@ -613,6 +653,8 @@
         save();
         return;
       }
+      if (playWhisper(e)) return;
+      if (!String(e.text || "").trim()) return;
       openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.tag || ("【" + e.name + "】"), color: e.color || "#241c16", colorBody: e.color || "#241c16" });
       save();
       return;
@@ -620,19 +662,27 @@
     const c = clueById(e.clueId);
     const first = c && !state.clues.has(c.id);
     const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
+    const beforePct = percent();
+    const wasLocDone = c ? locCluesDone(c.loc) : true;
     if (c) state.clues.add(c.id);
+    if (c) {
+      state.lastClue = c.id;
+      state.bagId = c.id;
+    }
     if (c) showClue(c, first);
     else openDialog("", "", [{ label: "關閉", primary: true, act: closeDialog }], { tag: "【" + e.name + "】", color: "#404040" });
     if (c && first) noteFinalPara(wasFinal);
+    if (c && first) noteAreaAndFull(beforePct, c.loc, wasLocDone);
     save();
   }
 
   function showClue(c, first) {
-    const opt = { tag: "【" + c.name + "】", color: "#404040", keyword: c.keyword, image: state.renderMode === "graybox" ? "" : clueSrc(c.id) };
+    const opt = { tag: "【" + c.name + "】", color: "#404040", keyword: c.keyword, image: clueSrc(c.id) };
     let text = c.text || "";
     if (c.code) {
       opt.lead = c.text;
       opt.code = c.code;
+      opt.tail = c.tail || "";
       text = "";
     }
     if (first && !c.keyword) {
@@ -652,6 +702,28 @@
     if (window.BBNTutorial) window.BBNTutorial.onClue(c, first);
   }
 
+  function playLines(who, lines, opt) {
+    let i = 0;
+    const show = function () {
+      const last = i === lines.length - 1;
+      const buttons = last
+        ? [{ label: "關閉", primary: true, act: closeDialog }]
+        : [{ label: "繼續", primary: true, act: function () { i += 1; show(); } }];
+      openDialog(who, lines[i], buttons, opt);
+    };
+    show();
+  }
+  function playWhisper(e) {
+    if (!e || (e.id !== "mb-a" && e.id !== "mb-b" && e.id !== "mb-e")) return false;
+    if (state.loc !== "dorm" || state.past !== "read") return false;
+    if (!visibleEntities().some((item) => item.id === e.id)) return false;
+    if (!WHISPER || !WHISPER.length) return false;
+    if (state.heardWhisper) return false;
+    state.heardWhisper = true;
+    playLines("", WHISPER, { tag: e.tag || "【讀書會成員】", color: e.color || "#404040", colorBody: "#241c16" });
+    save();
+    return true;
+  }
   function talkShimu() {
     state.seen.add("shimu");
     const lines = ["偵探先生，我想知道我先生與那段時間到底發生了甚麼，能幫我還原歷史真相嗎？"];
@@ -685,20 +757,17 @@
     const tag = opt.tag || "";
     let body;
     if (opt.code && opt.code.lines) {
-      const poem = opt.code.lines.map((line) => {
-        const first = line.slice(0, 1);
-        const rest = line.slice(1);
-        return `<span class="code-line"><strong>${esc(first)}</strong>${esc(rest)}</span>`;
-      }).join("");
-      body = esc(opt.lead || "") + `<span class="poem">${poem}</span>`;
+      const poem = opt.code.lines.map((line) => `<span class="code-line">${esc(line)}</span>`).join("");
+      body = esc(opt.lead || "") + `<span class="poem poem-vertical">${poem}</span>` + (opt.tail ? `<span class="poem-tail">${esc(opt.tail)}</span>` : "");
     } else {
       body = esc(text || "");
       if (opt.keyword) body = body.split(esc(opt.keyword)).join("<strong>" + esc(opt.keyword) + "</strong>");
     }
-    if (opt.tail) body += esc(opt.tail);
+    if (opt.tail && !(opt.code && opt.code.lines)) body += esc(opt.tail);
     const photo = opt.image ? `<img class="clue-photo" src="${esc(opt.image)}" alt="">` : "";
     el.dlgText.innerHTML = photo + (tag ? `<span class="tag" style="color:${color}">${esc(tag)}</span> ` : "") +
-      `<span style="color:${opt.colorBody || "#261e18"}">${body}</span>`;
+      `<span style="color:${opt.colorBody || "#261e18"}">${body}</span>` +
+      (opt.hint ? `<span class="peek-again">${esc(opt.hint)}</span>` : "");
     el.dlgBtns.innerHTML = "";
     for (const b of buttons) {
       const btn = document.createElement("button");
@@ -786,11 +855,13 @@
   function openBook(tab) {
     state.book = true;
     if (tab) state.tab = tab;
+    if ((!tab || tab === "bag") && state.lastClue && state.clues.has(state.lastClue)) state.bagId = state.lastClue;
     el.book.classList.remove("hidden");
     document.body.classList.add("book-open");
     renderBook();
     syncDialogHide();
     if (window.BBNTutorial) window.BBNTutorial.onBook(true, state.tab);
+    syncQuestGuide();
   }
   function closeBook() {
     state.book = false;
@@ -798,6 +869,7 @@
     document.body.classList.remove("book-open", "book-short");
     syncDialogHide();
     if (window.BBNTutorial) window.BBNTutorial.onBook(false, state.tab);
+    syncQuestGuide();
   }
   function toggleBook() {
     if (state.book) closeBook();
@@ -821,16 +893,6 @@
     found.src = clueFoundSrc(id);
     CLUE_FOUND_IMG[id] = found;
   }
-  function iconSvg(shape, size) {
-    const s = size || 40;
-    const common = `viewBox="0 0 48 48" width="${s}" height="${s}"`;
-    if (shape === "book") return `<svg ${common}><rect x="8" y="6" width="32" height="36" rx="2" fill="#f7f1e4" stroke="#5c4030" stroke-width="2"/><path d="M24 6 v36" stroke="#5c4030"/></svg>`;
-    if (shape === "cloth") return `<svg ${common}><path d="M16 8 h16 l4 8-6 4 2 20h-16l2-20-6-4z" fill="#243028" stroke="#1a2420"/></svg>`;
-    if (shape === "crate") return `<svg ${common}><rect x="8" y="14" width="32" height="22" fill="#a87848" stroke="#5c3a22" stroke-width="2"/><path d="M8 22 h32 M24 14 v22" stroke="#5c3a22"/></svg>`;
-    if (shape === "knife") return `<svg ${common}><rect x="20" y="22" width="8" height="16" rx="1" fill="#6a5438"/><path d="M22 22 L26 22 L25 6 L23 6 Z" fill="#c8c2b4"/></svg>`;
-    if (shape === "card" || shape === "letter") return `<svg ${common}><rect x="12" y="8" width="24" height="32" rx="2" fill="#f3e6c8" stroke="#8a6844" stroke-width="2"/><path d="M16 16 h16 M16 22 h16 M16 28 h10" stroke="#c4b49a"/></svg>`;
-    return `<svg ${common}><rect x="12" y="6" width="24" height="32" rx="1" fill="#f7f3e8" stroke="#8a6844" stroke-width="2"/><path d="M16 16 h16 M16 22 h16 M16 28 h12" stroke="#c4b49a"/></svg>`;
-  }
   function boldLead(text, color) {
     const i = text.indexOf("。");
     const body = i < 0 ? `<b>${esc(text)}</b>` : `<b>${esc(text.slice(0, i + 1))}</b>${esc(text.slice(i + 1))}`;
@@ -839,8 +901,26 @@
   function kwChip(c) {
     const placed = state.slots.has(slotKey(c.person, c.field));
     if (placed) return `<span class="chip used">${esc(c.keyword)}</span>`;
-    const on = state.picked === "kw:" + c.keyword ? " picked" : "";
-    return `<span class="chip${on}" data-payload="kw:${esc(c.keyword)}">${esc(c.keyword)}</span>`;
+    const on = state.picked === "kw:" + c.id || state.picked === "kw:" + c.keyword ? " picked" : "";
+    return `<span class="chip${on}" data-payload="kw:${esc(c.id)}">${esc(c.keyword)}</span>`;
+  }
+  function keywordPoolHtml(found) {
+    const order = [];
+    const groups = new Map();
+    found.forEach((c) => {
+      if (!groups.has(c.keyword)) {
+        groups.set(c.keyword, []);
+        order.push(c.keyword);
+      }
+      groups.get(c.keyword).push(c);
+    });
+    return order.map((keyword) => {
+      const clues = groups.get(keyword);
+      const open = clues.some((c) => !state.slots.has(slotKey(c.person, c.field)));
+      if (!open) return `<span class="chip used">${esc(keyword)}</span>`;
+      const on = state.picked === "kw:" + keyword ? " picked" : "";
+      return `<span class="chip${on}" data-payload="kw:${esc(keyword)}">${esc(keyword)}</span>`;
+    }).join("");
   }
   function nameBlank(rel, gap) {
     const name = relGaps(rel)[gap];
@@ -862,6 +942,9 @@
     for (const btn of el.book.querySelectorAll("[data-tab]")) btn.classList.toggle("active", btn.dataset.tab === state.tab);
   }
   function bagHtml() {
+    if (state.lastClue && state.clues.has(state.lastClue) && (!state.bagId || !state.clues.has(state.bagId))) {
+      state.bagId = state.lastClue;
+    }
     if (!state.bagId || !state.clues.has(state.bagId)) {
       const first = CLUES.find((c) => state.clues.has(c.id));
       state.bagId = first ? first.id : null;
@@ -870,7 +953,7 @@
       const found = state.clues.has(c.id);
       const n = i + 1;
       if (!found) return `<button type="button" class="tile miss" disabled><i>${n}</i><b>?</b><em>尚未找到</em></button>`;
-      const mark = state.renderMode === "graybox" ? iconSvg(c.shape, 52) : `<img class="clue-thumb" src="${clueSrc(c.id)}" alt="">`;
+      const mark = `<img class="clue-thumb" src="${clueSrc(c.id)}" alt="">`;
       return `<button type="button" class="tile${state.bagId === c.id ? " on" : ""}" data-clue="${esc(c.id)}"><i>${n}</i>${mark}<span>${esc(c.name)}</span></button>`;
     }).join("");
     const c = state.bagId ? clueById(state.bagId) : null;
@@ -879,13 +962,14 @@
       const era = c.era === "past" ? "過去" : "現在";
       let body = esc(c.text);
       if (c.code && c.code.lines) {
-        body += "<br>" + c.code.lines.map((line) => `<b style="color:#8f2f2c">${esc(line.slice(0, 1))}</b>${esc(line.slice(1))}`).join("<br>");
+        body += `<span class="poem poem-vertical">${c.code.lines.map((line) => `<span class="code-line">${esc(line)}</span>`).join("")}</span>`;
+        if (c.tail) body += `<span class="poem-tail">${esc(c.tail)}</span>`;
       }
       if (c.keyword) body = body.split(esc(c.keyword)).join(`<mark>${esc(c.keyword)}</mark>`);
       const box = c.keyword
-        ? `<div class="dragbox"><p>描述裡標出的字是關鍵字。把它拖到「人物檔案」對應的格子；填錯會彈回去。</p>${kwChip(c)}</div>`
+        ? `<div class="dragbox"><p>描述裡標出的字是關鍵字，紀錄於「人物檔案」下方。</p>${kwChip(c)}</div>`
         : "";
-      const big = state.renderMode === "graybox" ? iconSvg(c.shape, 140) : `<img class="clue-big" src="${clueSrc(c.id)}" alt="">`;
+      const big = `<img class="clue-big" src="${clueSrc(c.id)}" alt="">`;
       detail = `<div class="detail"><div class="bigicon">${big}</div><h3>${esc(c.name)}</h3><div class="where">線索 ${c.id.slice(1)}・${esc(c.place)}（${era}）・${esc(c.where)}</div><p>${body}</p>${box}</div>`;
     }
     return `<div class="sheet bag"><div class="colscroll"><div class="tiles">${tiles}</div></div><div class="colscroll">${detail}</div></div>`;
@@ -899,7 +983,7 @@
   function relationshipSvg() {
     const VBW = 520;
     const VBH = 500;
-    const R = isV2() ? 24 : 20;
+    const R = isV2() ? 34 : 20;
     const GAP = 7;
     const pos = {
       "陳清源": [250, 78],
@@ -1002,8 +1086,8 @@
     const placed = [];
     const nameOrder = ["陳清源", "張志明", "林阿土", "李文雄", "李文惠", "林秀蘭"];
     for (const name of nameOrder) {
-      const w = Math.ceil(measureLabel(name, 14, 700)) + 4;
-      const h = 18;
+      const w = Math.ceil(measureLabel(name, 20, 700)) + 6;
+      const h = 24;
       const [cx, cy] = pos[name];
       let best = null;
       let bestScore = -Infinity;
@@ -1023,14 +1107,17 @@
       placed.push(best);
     }
     function textEl(cls, x, y, text, fill, size) {
-      return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${fill}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none" stroke="#f6edd8" stroke-width="3" paint-order="stroke fill">${esc(text)}</text>`;
+      const ink = isV2() ? "#1a100c" : fill;
+      const halo = isV2() ? "#fffdf8" : "#f6edd8";
+      const sw = isV2() ? 4.5 : 3;
+      return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${ink}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none" stroke="${halo}" stroke-width="${sw}" paint-order="stroke fill">${esc(text)}</text>`;
     }
     const badges = [];
     let badgeSvg = "";
     for (const seg of segments) {
       const rel = seg.rel;
       const shown = relReady(rel) ? rel.id : "?";
-      const boxSize = { w: Math.ceil(measureLabel(rel.id, 13, 700)) + 8, h: 20 };
+      const boxSize = { w: Math.ceil(measureLabel(rel.id, 18, 700)) + 10, h: 26 };
       const pref = ((seg.mx - centroid.x) * seg.nx + (seg.my - centroid.y) * seg.ny) >= 0 ? 1 : -1;
       let best = null;
       let bestScore = -Infinity;
@@ -1050,8 +1137,8 @@
         }
       }
       badges.push(best);
-      if (isV2() && shown === "?") badgeSvg += `<circle class="edge-q" cx="${best.cx.toFixed(1)}" cy="${best.cy.toFixed(1)}" r="9" fill="#2a140c" stroke="#d9a24a" stroke-width="1.4" pointer-events="none"/><text x="${best.cx.toFixed(1)}" y="${best.cy.toFixed(1)}" fill="#ecc27d" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none">?</text>`;
-      else badgeSvg += textEl("edge-word", best.cx, best.cy, shown, "#3a2a1c", 13);
+      if (isV2() && shown === "?") badgeSvg += `<circle class="edge-q" cx="${best.cx.toFixed(1)}" cy="${best.cy.toFixed(1)}" r="12" fill="#2a140c" stroke="#d9a24a" stroke-width="1.6" pointer-events="none"/><text x="${best.cx.toFixed(1)}" y="${best.cy.toFixed(1)}" fill="#ecc27d" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none">?</text>`;
+      else badgeSvg += textEl("edge-word", best.cx, best.cy, shown, "#3a2a1c", 18);
     }
     const lines = segments.map((seg) => `<line class="edge-line" data-rel="${esc(seg.rel.id)}" x1="${seg.x1.toFixed(1)}" y1="${seg.y1.toFixed(1)}" x2="${seg.x2.toFixed(1)}" y2="${seg.y2.toFixed(1)}" stroke="#b08968" stroke-width="1.6" pointer-events="none"/>`).join("");
     const dots = PEOPLE.map((p) => {
@@ -1059,10 +1146,10 @@
       const nb = nameBoxes[p.name];
       if (isV2()) return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R + 3}" fill="#f3e2bd" stroke="url(#nodegold)" stroke-width="4" pointer-events="none"/>` +
         `<image href="${PORTRAIT[p.name]}" x="${x - R}" y="${y - R}" width="${R * 2}" height="${R * 2}" clip-path="url(#face)" preserveAspectRatio="xMidYMin slice" pointer-events="none"/>` +
-        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 14);
+        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 22);
       return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R}" fill="#fffaf2" stroke="${p.color}" stroke-width="2.4" pointer-events="none"/>` +
         `<image href="${PORTRAIT[p.name]}" x="${x - 15}" y="${y - 15}" width="30" height="30" clip-path="url(#face)" pointer-events="none"/>` +
-        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 14);
+        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 20);
     }).join("");
     return `<svg viewBox="0 0 ${VBW} ${VBH}" font-family="WenQuanYi Micro Hei, PingFang TC, Microsoft JhengHei, sans-serif"><defs><linearGradient id="nodegold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset="0.5" stop-color="#d9a24a"/><stop offset="1" stop-color="#8a5a22"/></linearGradient><clipPath id="face" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>${lines}${dots}${badgeSvg}</svg>`;
   }
@@ -1102,16 +1189,21 @@
             : `<div class="slot" data-accept="kw" data-person="${esc(p.name)}" data-field="${f}">拖入關鍵字</div>`) +
           `</div>`;
       }).join("");
-      if (isV2()) return `<article class="pcard v2card" style="--c:${p.color}"><div class="phead">${face(p.name)}<div class="pinfo"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="bio">${esc(p.role)}</p></div></div><div class="pslots">${fields}</div></article>`;
-      return `<article class="pcard" style="--c:${p.color}"><img src="${PORTRAIT[p.name]}" alt=""><div class="body"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="bio">${esc(p.role)}</p>${fields}</div></article>`;
+      const known = state.slots.has(slotKey(p.name, "職業"));
+      const bio = known ? esc(p.role) : "？？？";
+      const bioClass = known ? "bio" : "bio bio-hidden";
+      const bioTitle = known ? ` title="${esc(p.role)}"` : "";
+      if (isV2()) return `<article class="pcard v2card" style="--c:${p.color}"><div class="phead">${face(p.name)}<div class="pinfo"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="${bioClass}"${bioTitle}>${bio}</p></div></div><div class="pslots">${fields}</div></article>`;
+      return `<article class="pcard" style="--c:${p.color}"><img src="${PORTRAIT[p.name]}" alt=""><div class="body"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="${bioClass}"${bioTitle}>${bio}</p>${fields}</div></article>`;
     }).join("");
     const web = `<div class="web"><h3>人物關係網</h3><div class="relmap">${relationshipSvg()}</div></div>`;
     const found = CLUES.filter((c) => c.keyword && state.clues.has(c.id));
     const pool = found.length
-      ? found.map(kwChip).join("")
+      ? keywordPoolHtml(found)
       : `<p class="empty">找到帶關鍵字的線索後，字會出現在這裡。</p>`;
-    if (isV2()) return `<div class="sheet people v2sheet"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar v2pool"><h3>關鍵字詞</h3><div class="pool">${pool}</div></div></div>`;
-    return `<div class="sheet people"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar"><h3>關鍵字池</h3><div class="pool">${pool}</div></div></div>`;
+    const hint = `<p class="kw-hint">拖移關鍵字到上方正確空格，補全人物檔案，正確就會停留，錯誤會彈回</p>`;
+    if (isV2()) return `<div class="sheet people v2sheet"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar v2pool kwpool"><h3>關鍵字詞</h3><div class="pool">${pool}</div></div>${hint}</div>`;
+    return `<div class="sheet people"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar"><h3>關鍵字池</h3><div class="pool">${pool}</div></div>${hint}</div>`;
   }
   function lockedRow(n, head) {
     const lead = head ? `${esc(head)} ` : "";
@@ -1130,10 +1222,9 @@
       rel.bits.forEach((bit) => {
         sentence += typeof bit === "number" ? nameBlank(rel, bit) : esc(bit);
       });
-      if (nFilled === 2) sentence += esc(rel.more);
-      const half = nFilled === 1 ? `<span class="halfnote">亮一半</span>` : "";
+      if (nFilled >= 1) sentence += esc(rel.more);
       const relColor = personOf(rel.gaps[0]).color;
-      return `<article class="prow${nFilled === 1 ? " half" : ""}" style="color:${relColor}"><div class="pno">${n}</div><div><p style="color:${relColor}">${sentence}</p>${half}</div></article>`;
+      return `<article class="prow" style="color:${relColor}"><div class="pno">${n}</div><div><p style="color:${relColor}">${sentence}</p></div></article>`;
     }
     if (p.kind === "final") {
       if (!open) return lockedRow(n, "");
@@ -1217,7 +1308,9 @@
     ]);
   }
   function showSubmit() {
-    el.submitBody.innerHTML = PARAS.map((p) => {
+    const early = percent() < 100 || state.clues.size < CLUES.length;
+    const notice = early ? `<p class="submit-notice">調查似乎還不夠……</p>` : "";
+    el.submitBody.innerHTML = notice + PARAS.map((p) => {
       const text = paraPlain(p);
       return text ? `<p>${esc(text)}</p>` : `<p class="blankline"></p>`;
     }).join("");
@@ -1240,42 +1333,53 @@
     const text = document.getElementById("end-cinema-text");
     const actions = document.getElementById("end-cinema-actions");
     let i = 0;
+    let shownAt = 0;
     el.submit.classList.add("hidden");
     closeBook();
     stage.classList.remove("hidden");
     actions.classList.add("hidden");
     text.classList.remove("on");
+    const lineMs = function (line) {
+      const n = String(line || "").replace(/\s/g, "").length;
+      return Math.max(10500, Math.round(n * 280));
+    };
     const show = function () {
       text.innerHTML = esc(lines[i]).replace(/轉型正義/g, '<span class="keep-phrase">轉型正義</span>');
       text.classList.remove("on");
       void text.offsetWidth;
       text.classList.add("on");
+      shownAt = performance.now();
     };
     const advance = function () {
+      if (performance.now() - shownAt < 340) return;
       if (i < lines.length - 1) {
         i += 1;
         show();
+        schedule();
         return;
       }
       actions.classList.remove("hidden");
     };
+    const schedule = function () {
+      clearTimeout(playEndingCinema.timer);
+      if (i >= lines.length - 1) {
+        playEndingCinema.timer = setTimeout(() => {
+          if (!stage.classList.contains("hidden")) actions.classList.remove("hidden");
+        }, lineMs(lines[i]));
+        return;
+      }
+      playEndingCinema.timer = setTimeout(() => {
+        if (stage.classList.contains("hidden")) return;
+        advance();
+      }, lineMs(lines[i]));
+    };
     stage.onclick = function (ev) {
       if (ev.target.closest("button")) return;
+      if (dialogueVisible()) return;
       advance();
     };
     show();
-    clearTimeout(playEndingCinema.timer);
-    playEndingCinema.timer = setInterval(() => {
-      if (stage.classList.contains("hidden")) {
-        clearInterval(playEndingCinema.timer);
-        return;
-      }
-      if (i < lines.length - 1) advance();
-      else {
-        actions.classList.remove("hidden");
-        clearInterval(playEndingCinema.timer);
-      }
-    }, 4200);
+    schedule();
   }
   function renderBook() {
     bookChrome();
@@ -1299,18 +1403,21 @@
       toast("推理錯誤");
     }
   }
-  function tryKeyword(keyword, person, field, slotEl) {
-    const c = CLUES.find((x) => x.keyword === keyword);
+  function tryKeyword(token, person, field, slotEl) {
+    const c = CLUES.find((x) => x.id === token) || CLUES.find((x) => x.keyword === token && x.person === person && x.field === field);
     if (!c || c.person !== person || c.field !== field || !state.clues.has(c.id)) {
       if (slotEl) { slotEl.classList.add("shake"); setTimeout(() => slotEl.classList.remove("shake"), 400); }
       toast("推理錯誤");
       return;
     }
     const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
+    const beforePct = percent();
     state.slots.add(slotKey(person, field));
     state.picked = null;
     toastPara(c.para);
     noteFinalPara(wasFinal);
+    noteAreaAndFull(beforePct);
+    noteCompletions();
     save();
     withScroll(renderBook);
     if (window.BBNTutorial) window.BBNTutorial.onKeyword(person, field);
@@ -1325,10 +1432,13 @@
     const gaps = relGaps(rel);
     const wasReady = relReady(rel);
     const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
+    const beforePct = percent();
     gaps[gap] = name;
     state.picked = null;
     if (!wasReady && relReady(rel)) toastPara(rel.para);
     noteFinalPara(wasFinal);
+    noteAreaAndFull(beforePct);
+    noteCompletions();
     save();
     withScroll(renderBook);
     if (window.BBNTutorial) window.BBNTutorial.onName(rel.id);
@@ -1357,6 +1467,7 @@
     state.split0 = idealSplit(spot);
     state.split = state.split0;
     state.rimTold = false;
+    if (spot && spot.id === "read") showTeacherNote();
   }
   function toggleWatch() {
     const L = loc();
@@ -1404,9 +1515,16 @@
     return dx * dx + dy * dy < cr * cr;
   }
   function blocked(x, y) {
-    const r = 12;
+    const r = PLAYER_RADIUS;
     const L = loc();
+    if (!L) return true;
     if (x < r || y < r || x > L.w - r || y > L.h - r) return true;
+    // Keep the scaled sprite inside the painted scene so an edge walk stays on screen.
+    const B = cameraBounds();
+    const padX = 28;
+    const padTop = 80;
+    const padBot = 40;
+    if (x < B.x + padX || x > B.x + B.w - padX || y < B.y + padTop || y > B.y + B.h - padBot) return true;
     for (const b of solids(x, y)) if (circleHits(x, y, r, b)) return true;
     return false;
   }
@@ -1429,7 +1547,8 @@
 
   function update(dt) {
     const qeOk = !window.BBNTutorial || !window.BBNTutorial.allowQE || window.BBNTutorial.allowQE();
-    if (qeOk && state.past && state.screen === "play" && !state.book && !state.dialog && !state.coach && !dialogueVisible()) {
+    const tutorQe = !!(window.BBNTutorial && window.BBNTutorial.state && window.BBNTutorial.state.step === "qe");
+    if (qeOk && state.past && state.screen === "play" && !state.book && (tutorQe || (!state.dialog && !state.coach && !dialogueVisible()))) {
       if (down.has("KeyQ")) state.split -= dt * 1.15;
       if (down.has("KeyE")) state.split += dt * 1.15;
       state.split = wrapAng(state.split);
@@ -1487,23 +1606,84 @@
   function viewSize() {
     return { w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight };
   }
-  function camera() {
+  const CAMERA_ZOOM = 1.5;
+  function cameraBounds() {
+    const L = loc();
+    if (!L) return { x: 0, y: 0, w: 1, h: 1 };
+    return L.view || { x: 0, y: 0, w: L.w, h: L.h };
+  }
+  function clampCamAxis(pos, start, size, viewSize) {
+    if (viewSize >= size) return start + (size - viewSize) / 2;
+    return Math.max(start, Math.min(pos, start + size - viewSize));
+  }
+  function hudCoverPx() {
+    const viewH = window.innerHeight || 1080;
+    let cover = 156;
+    const hint = document.querySelector(".hintbar");
+    if (hint && !document.body.classList.contains("book-open")) {
+      const style = getComputedStyle(hint);
+      if (style.display !== "none" && style.visibility !== "hidden") {
+        const top = hint.getBoundingClientRect().top;
+        if (top > 0 && top < viewH) cover = Math.max(cover, Math.ceil(viewH - top + 42));
+      }
+    }
+    return cover;
+  }
+  function clampCamY(pos, start, size, viewSize, scale) {
+    const hud = hudCoverPx() / Math.max(scale, 0.001);
+    const reach = Math.max(viewSize * 0.55, viewSize - hud);
+    if (viewSize >= size + hud) return start + (size - viewSize) / 2;
+    const minY = start;
+    const maxY = start + size - reach;
+    if (maxY <= minY) return start + (size - viewSize) / 2;
+    return Math.max(minY, Math.min(pos, maxY));
+  }
+  function cameraTarget() {
     const view = viewSize();
     const L = loc() || { w: view.w, h: view.h };
-    const scale = Math.max(1, view.w / Math.max(1, L.w), view.h / Math.max(1, L.h));
+    const bounds = cameraBounds();
+    const plateCover = Math.max(1, view.w / Math.max(1, L.w), view.h / Math.max(1, L.h));
+    const fill = Math.max(view.w / Math.max(1, bounds.w), view.h / Math.max(1, bounds.h));
+    const scale = Math.max(fill, plateCover * CAMERA_ZOOM);
     const viewW = view.w / scale;
     const viewH = view.h / scale;
-    let x = state.px - viewW / 2;
-    let y = state.py - viewH / 2;
-    x = Math.max(0, Math.min(x, Math.max(0, L.w - viewW)));
-    y = Math.max(0, Math.min(y, Math.max(0, L.h - viewH)));
+    const x = clampCamAxis(state.px - viewW / 2, bounds.x, bounds.w, viewW);
+    const y = clampCamY(state.py - viewH / 2, bounds.y, bounds.h, viewH, scale);
     return { x, y, w: viewW, h: viewH, scale, viewW: view.w, viewH: view.h };
+  }
+  function followCamera(dt) {
+    const target = cameraTarget();
+    if (!camFollow.ready || camFollow.loc !== state.loc) {
+      camFollow.x = target.x;
+      camFollow.y = target.y;
+      camFollow.scale = target.scale;
+      camFollow.loc = state.loc;
+      camFollow.ready = true;
+      return;
+    }
+    const k = 1 - Math.exp(-Math.max(0, dt) * 8);
+    camFollow.x += (target.x - camFollow.x) * k;
+    camFollow.y += (target.y - camFollow.y) * k;
+    camFollow.scale += (target.scale - camFollow.scale) * k;
+    const bounds = cameraBounds();
+    const viewW = target.viewW / camFollow.scale;
+    const viewH = target.viewH / camFollow.scale;
+    camFollow.x = clampCamAxis(camFollow.x, bounds.x, bounds.w, viewW);
+    camFollow.y = clampCamY(camFollow.y, bounds.y, bounds.h, viewH, camFollow.scale || target.scale);
+  }
+  function camera() {
+    const target = cameraTarget();
+    if (!camFollow.ready || camFollow.loc !== state.loc) return target;
+    const scale = camFollow.scale || target.scale;
+    const viewW = target.viewW / scale;
+    const viewH = target.viewH / scale;
+    const bounds = cameraBounds();
+    const x = clampCamAxis(camFollow.x, bounds.x, bounds.w, viewW);
+    const y = clampCamY(camFollow.y, bounds.y, bounds.h, viewH, scale);
+    return { x, y, w: viewW, h: viewH, scale, viewW: target.viewW, viewH: target.viewH };
   }
 
   function baseColor() { return "#cbbfa6"; }
-  function floorColor(floor) {
-    return { tatami: "#e4d2a4", wood: "#c4a06a", tile: "#d9d3c6", yard: "#a3b584", stone: "#b7aa96", cane: "#8ea56a" }[floor] || "#e4d2a4";
-  }
 
   let pastBuf = null;
   let pastCtx = null;
@@ -1517,26 +1697,16 @@
     const cam = camera();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, view.w, view.h);
-    ctx.fillStyle = state.renderMode !== "graybox" && L.edge ? L.edge : "#c5b79a";
+    ctx.fillStyle = L.edge || "#c5b79a";
     ctx.fillRect(0, 0, view.w, view.h);
     ctx.scale(cam.scale, cam.scale);
     ctx.translate(-cam.x, -cam.y);
     ctx.fillStyle = baseColor();
     ctx.fillRect(0, 0, L.w, L.h);
-    if (state.renderMode === "graybox") {
-      const props = PROPS.filter((item) => showItem(item, mode));
-      for (const item of props) if (item.kind === "room") drawRoom(item);
-      for (const item of props) {
-        if (item.kind === "fire") glow(item.x, item.y, 210, "226,110,42", 0.28 + Math.sin(time * 2) * 0.05);
-      }
-      for (const item of props) if (item.kind !== "room" && item.kind !== "wall") drawProp(item);
-      for (const item of props) if (item.kind === "wall") drawWall(item);
-    } else {
-      for (const g of L.grounds || []) drawGround(g, mode);
-      for (const plate of L.plates || []) {
-        const usePast = mode === "past" && plate.past;
-        drawPlateImage(sceneImg(usePast ? plate.past : plate.present), plate, usePast ? plate.pastSrc : plate.presentSrc);
-      }
+    for (const g of L.grounds || []) drawGround(g, mode);
+    for (const plate of L.plates || []) {
+      const usePast = mode === "past" && plate.past;
+      drawPlateImage(sceneImg(usePast ? plate.past : plate.present), plate, usePast ? plate.pastSrc : plate.presentSrc);
     }
     if (mode === "present" && !state.past) {
       for (const w of L.watches || []) drawRange(w, false);
@@ -1545,7 +1715,7 @@
     const ents = ENTITIES.filter((item) => showItem(item, mode));
     for (const e of ents) drawEntity(e, e === near && canTouch(e));
     if (mode === "present") drawPlayer();
-    for (const e of ents) drawLabel(e, e === near && canTouch(e));
+    drawLabels(ents, near);
     for (const e of ents) if (e.clueId) drawClueMark(e, e._mw || 48, e._mh || 48);
     if (mode === "present" && !state.past) {
       for (const w of L.watches || []) drawWatchIcon(w, false);
@@ -1664,247 +1834,6 @@
     ctx = prev;
   }
 
-  function glow(x, y, rad, rgb, alpha) {
-    const g = ctx.createRadialGradient(x, y, 10, x, y, rad);
-    g.addColorStop(0, "rgba(" + rgb + "," + alpha + ")");
-    g.addColorStop(1, "rgba(" + rgb + ",0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  function drawRoom(p) {
-    const img = p.floor === "tatami" ? TEX.tatami : p.floor === "yard" ? TEX.yard : p.floor === "cane" ? TEX.cane : TEX.wood;
-    if (imgReady(img)) {
-      if (p.floor === "tatami" || p.floor === "cane") ctx.drawImage(img, p.x, p.y, p.w, p.h);
-      else {
-        if (!img._pat) img._pat = ctx.createPattern(img, "repeat");
-        ctx.fillStyle = img._pat;
-        ctx.fillRect(p.x, p.y, p.w, p.h);
-      }
-      if (p.floor === "stone") { ctx.fillStyle = "rgba(70,68,62,0.32)"; ctx.fillRect(p.x, p.y, p.w, p.h); }
-      if (p.floor === "tile") { ctx.fillStyle = "rgba(210,214,206,0.35)"; ctx.fillRect(p.x, p.y, p.w, p.h); }
-    } else {
-      ctx.fillStyle = floorColor(p.floor);
-      ctx.fillRect(p.x, p.y, p.w, p.h);
-    }
-    if (p.floor === "tatami") {
-      ctx.strokeStyle = "rgba(90,60,20,0.25)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(p.x + 8, p.y + 8, p.w - 16, p.h - 16);
-      ctx.beginPath();
-      ctx.moveTo(p.x + p.w / 2, p.y + 8);
-      ctx.lineTo(p.x + p.w / 2, p.y + p.h - 8);
-      ctx.stroke();
-    } else if (p.floor === "wood") {
-      ctx.strokeStyle = "rgba(90,60,20,0.13)";
-      ctx.lineWidth = 1;
-      for (let y = p.y + 14; y < p.y + p.h; y += 16) {
-        ctx.beginPath();
-        ctx.moveTo(p.x, y);
-        ctx.lineTo(p.x + p.w, y);
-        ctx.stroke();
-      }
-    } else if (p.floor === "cane") {
-      ctx.strokeStyle = state.past === "sugar" ? "rgba(40,40,12,0.45)" : "rgba(70,90,40,0.35)";
-      ctx.lineWidth = 2;
-      for (let x = p.x + 8; x < p.x + p.w; x += 14) {
-        ctx.beginPath();
-        ctx.moveTo(x, p.y);
-        ctx.lineTo(x + 4, p.y + p.h);
-        ctx.stroke();
-      }
-    }
-    if (p.label) {
-      ctx.fillStyle = "rgba(50,36,22,0.72)";
-      ctx.font = "15px 'WenQuanYi Micro Hei', sans-serif";
-      const tw = ctx.measureText(p.label).width;
-      const lx = p.label === "圖書室" ? p.x + (p.w - tw) / 2 : p.x + 14;
-      ctx.fillText(p.label, lx, p.y + 26);
-    }
-  }
-  function drawWall(p) {
-    ctx.fillStyle = "#5c4030";
-    ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = "rgba(255,214,160,0.22)";
-    if (p.h > p.w) ctx.fillRect(p.x, p.y, 5, p.h);
-    else ctx.fillRect(p.x, p.y, p.w, 5);
-  }
-  function drawProp(p) {
-    const wood = "#8a6240";
-    const ink = "#3a2a1c";
-    if (p.kind === "shelf") {
-      ctx.fillStyle = wood;
-      ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      ctx.strokeStyle = ink;
-      ctx.strokeRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-    } else if (p.kind === "table" || p.kind === "desk") {
-      ctx.fillStyle = "rgba(40,24,10,0.22)";
-      ctx.fillRect(p.x - p.w / 2 + 3, p.y - p.h / 2 + 5, p.w, p.h);
-      ctx.fillStyle = "#a87848";
-      roundRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 3);
-      ctx.fill();
-      ctx.strokeStyle = "#5c3a22";
-      ctx.stroke();
-      ctx.strokeStyle = "#6d4a2c";
-      ctx.strokeRect(p.x - p.w / 2 + 5, p.y - 2, p.w - 10, p.h / 2 - 4);
-      ctx.fillStyle = "#3a2414";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y + 2, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-      if (p.paper && state.past) {
-        ctx.fillStyle = "#f7f1e2";
-        ctx.fillRect(p.x + 8, p.y - 16, 28, 34);
-      }
-    } else if (p.kind === "bed") {
-      ctx.fillStyle = "#6a4a30";
-      ctx.fillRect(p.x - p.w / 2 - 3, p.y - p.h / 2 - 3, p.w + 6, p.h + 6);
-      ctx.fillStyle = "#f7f1e4";
-      ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      ctx.fillStyle = "#efe2cc";
-      ctx.fillRect(p.x - p.w / 2 + 6, p.y - p.h / 2 + 6, p.w - 12, 14);
-      ctx.fillStyle = "#8d3b3f";
-      ctx.fillRect(p.x - p.w / 2, p.y + p.h / 2 - 28, p.w, 28);
-      ctx.fillStyle = wood;
-      ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, 8);
-      ctx.strokeStyle = "rgba(40,24,10,0.3)";
-      ctx.strokeRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-    } else if (p.kind === "shed") {
-      ctx.fillStyle = "#9a7048";
-      ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      ctx.fillStyle = "#6e4c30";
-      ctx.beginPath();
-      ctx.moveTo(p.x - p.w / 2 - 8, p.y - p.h / 2);
-      ctx.lineTo(p.x, p.y - p.h / 2 - 22);
-      ctx.lineTo(p.x + p.w / 2 + 8, p.y - p.h / 2);
-      ctx.fill();
-    } else if (p.kind === "fence") {
-      ctx.strokeStyle = "#8d6a3e";
-      ctx.lineWidth = 3;
-      const x0 = p.x - p.w / 2;
-      ctx.beginPath();
-      ctx.moveTo(x0, p.y);
-      ctx.lineTo(x0 + p.w, p.y);
-      ctx.stroke();
-      for (let x = x0; x <= x0 + p.w; x += 18) {
-        ctx.beginPath();
-        ctx.moveTo(x, p.y - 10);
-        ctx.lineTo(x, p.y + 8);
-        ctx.stroke();
-      }
-    } else if (p.kind === "scar") {
-      ctx.fillStyle = "rgba(40,28,18,0.55)";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(20,12,8,0.45)";
-      ctx.stroke();
-    } else if (p.kind === "fire") {
-      ctx.fillStyle = "#5a2a16";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 10, 46, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#e07a32";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, 28, 38, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#f2c56a";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 6, 12, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#2a140c";
-      ctx.fillRect(p.x - 16, p.y - 4, 10, 14);
-      ctx.fillRect(p.x + 4, p.y + 2, 12, 16);
-    } else if (p.kind === "tree") {
-      ctx.fillStyle = "rgba(0,0,0,0.18)";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 8, 22, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#6e8a58";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - 8, 26, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.kind === "rack") {
-      ctx.strokeStyle = wood;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      ctx.beginPath();
-      ctx.moveTo(p.x - p.w / 2, p.y);
-      ctx.lineTo(p.x + p.w / 2, p.y);
-      ctx.stroke();
-    } else if (p.kind === "sack") {
-      ctx.fillStyle = state.past ? "#c2a36a" : "#d9d0c2";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(60,40,20,0.35)";
-      ctx.stroke();
-    } else if (p.kind === "rail") {
-      const x0 = p.x - 18;
-      const y0 = p.y - p.h / 2;
-      ctx.fillStyle = state.past === "sugar" ? "#6d5838" : "#b7ae9e";
-      ctx.fillRect(p.x - 34, y0, 68, p.h);
-      ctx.strokeStyle = "#4a4038";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 + p.h);
-      ctx.moveTo(x0 + 22, y0); ctx.lineTo(x0 + 22, y0 + p.h);
-      ctx.stroke();
-      ctx.lineWidth = 2;
-      for (let y = y0; y < y0 + p.h; y += 22) {
-        ctx.beginPath();
-        ctx.moveTo(x0 - 8, y);
-        ctx.lineTo(x0 + 30, y);
-        ctx.stroke();
-      }
-    } else if (p.kind === "lamp") {
-      ctx.fillStyle = "#f4e2b0";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#6a5018";
-      ctx.stroke();
-    } else if (p.kind === "coat") {
-      ctx.fillStyle = "#6a3038";
-      ctx.fillRect(p.x - 10, p.y - 20, 20, 36);
-      ctx.fillStyle = "#4a2428";
-      ctx.fillRect(p.x - 16, p.y - 16, 8, 16);
-      ctx.fillRect(p.x + 8, p.y - 16, 8, 16);
-    } else if (p.kind === "basket" || p.kind === "box" || p.kind === "crate") {
-      ctx.fillStyle = p.kind === "basket" ? "#8a7048" : "#6e5434";
-      ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      ctx.strokeStyle = "#3a2a18";
-      ctx.strokeRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-    } else if (p.kind === "altar") {
-      ctx.fillStyle = "#5c3a32";
-      ctx.fillRect(p.x - p.w / 2, p.y - 6, p.w, 16);
-      ctx.fillStyle = "#c4553a";
-      ctx.fillRect(p.x - 4, p.y - 16, 8, 12);
-    } else if (p.kind === "wardrobe") {
-      ctx.fillStyle = "#6a5038";
-      ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      ctx.strokeStyle = "#3a2a18";
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y - p.h / 2);
-      ctx.lineTo(p.x, p.y + p.h / 2);
-      ctx.stroke();
-    } else if (p.kind === "woodpile") {
-      ctx.strokeStyle = "#6a4a28";
-      ctx.lineWidth = 4;
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(p.x - 24, p.y + i * 6);
-        ctx.lineTo(p.x + 24, p.y + i * 6);
-        ctx.stroke();
-      }
-    } else if (p.kind === "envelope") {
-      ctx.fillStyle = "#c4a36a";
-      ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      ctx.strokeStyle = "#6a4420";
-      ctx.strokeRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-    }
-  }
-
   function drawEntity(e, hot) {
     if (e.kind === "person" || e.kind === "talk") drawActor(e);
     else if (e.kind === "silhouette") drawSilhouette(e);
@@ -1925,7 +1854,7 @@
       ctx.strokeStyle = "rgba(143,47,44,0.85)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, 20, 0, Math.PI * 2);
+      ctx.arc(e.x, e.y, 20 * CHAR_SCALE, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -1965,62 +1894,25 @@
       ctx.restore();
       return;
     }
-    drawStarlight(e.x - w / 2 + 2, e.y + h / 2 - 2, 1);
+    drawRedTriangle(e.x, e.y - h / 2 - 8);
   }
-  function drawGrayClue(e) {
-    const found = e.clueId && state.clues.has(e.clueId);
-    if (e.shape === "book") {
-      ctx.fillStyle = "#7a3030";
-      ctx.fillRect(e.x - 11, e.y - 14, 22, 28);
-      ctx.fillStyle = "#f2e2c4";
-      ctx.fillRect(e.x - 7, e.y - 10, 14, 20);
-    } else if (e.shape === "paper") {
-      ctx.fillStyle = "#f7f3e8";
-      ctx.fillRect(e.x - 12, e.y - 16, 24, 32);
-      ctx.strokeStyle = "#b9a88a";
-      ctx.strokeRect(e.x - 12, e.y - 16, 24, 32);
-      ctx.strokeStyle = "#c8b89a";
-      ctx.beginPath();
-      ctx.moveTo(e.x - 7, e.y - 6); ctx.lineTo(e.x + 7, e.y - 6);
-      ctx.moveTo(e.x - 7, e.y); ctx.lineTo(e.x + 7, e.y);
-      ctx.moveTo(e.x - 7, e.y + 6); ctx.lineTo(e.x + 4, e.y + 6);
-      ctx.stroke();
-    } else if (e.shape === "card" || e.shape === "letter") {
-      ctx.fillStyle = e.shape === "letter" ? "#f7f1e4" : "#f3e6c8";
-      ctx.fillRect(e.x - 10, e.y - 14, 20, 26);
-      ctx.strokeStyle = "#a08060";
-      ctx.strokeRect(e.x - 10, e.y - 14, 20, 26);
-    } else if (e.shape === "cloth") {
-      ctx.fillStyle = "#243028";
-      ctx.fillRect(e.x - 14, e.y - 12, 28, 22);
-      ctx.fillStyle = "#c4553a";
-      ctx.fillRect(e.x - 4, e.y - 4, 8, 8);
-    } else if (e.shape === "crate") {
-      ctx.fillStyle = "#7a5a34";
-      ctx.fillRect(e.x - 16, e.y - 12, 32, 24);
-      ctx.strokeStyle = "#3a2a18";
-      ctx.strokeRect(e.x - 16, e.y - 12, 32, 24);
-    } else if (e.shape === "knife") {
-      ctx.fillStyle = "#6a5438";
-      ctx.fillRect(e.x - 3, e.y - 2, 6, 16);
-      ctx.fillStyle = "#b7b2a4";
-      ctx.beginPath();
-      ctx.moveTo(e.x - 3, e.y - 2);
-      ctx.lineTo(e.x + 3, e.y - 2);
-      ctx.lineTo(e.x + 1, e.y - 22);
-      ctx.lineTo(e.x - 1, e.y - 22);
-      ctx.fill();
-    } else if (e.shape === "cushion") {
-      ctx.fillStyle = found ? "#b08968" : "#a86448";
-      ctx.beginPath();
-      ctx.ellipse(e.x, e.y, 14, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    e._mw = 28;
-    e._mh = 32;
+  function drawRedTriangle(x, y) {
+    const bob = Math.sin(time * 4.2) * 3;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.fillStyle = "#d21f1f";
+    ctx.strokeStyle = "#5c0d0d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 16);
+    ctx.lineTo(-12, -8);
+    ctx.lineTo(12, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
   function drawClueShape(e) {
-    if (state.renderMode === "graybox") { drawGrayClue(e); return; }
     const found = e.clueId && state.clues.has(e.clueId);
     const foundImg = CLUE_FOUND_IMG[e.clueId];
     const img = found && imgReady(foundImg) ? foundImg : CLUE_IMG[e.clueId];
@@ -2054,39 +1946,40 @@
   function drawActor(e) {
     const img = spriteFor(e);
     if (imgReady(img)) {
-      const h = (e.sit ? 48 : 56) * (e.scale || 1);
+      const h = (e.sit ? 48 : 56) * (e.scale || 1) * CHAR_SCALE;
       const w = h * img.width / img.height;
+      const foot = 10 * CHAR_SCALE;
       ctx.save();
       ctx.translate(e.x, e.y);
       if (e.dim) {
         ctx.fillStyle = "rgba(20,16,12,0.5)";
         ctx.beginPath();
-        ctx.ellipse(0, 6, 26, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 6 * CHAR_SCALE, 26 * CHAR_SCALE, 14 * CHAR_SCALE, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.fillStyle = "rgba(0,0,0,0.28)";
       ctx.beginPath();
-      ctx.ellipse(0, 8, 12, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 8 * CHAR_SCALE, 12 * CHAR_SCALE, 5 * CHAR_SCALE, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(img, -w / 2, -h + 10, w, h);
+      ctx.drawImage(img, -w / 2, -h + foot, w, h);
       if (e.reachArm) {
         const arm = { n: [0, -22], s: [0, 18], e: [18, -2], w: [-18, -2], sw: [-16, 16], grab: [-20, 16] }[e.reachArm] || [0, 16];
         ctx.strokeStyle = "#8a7048";
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 5 * CHAR_SCALE;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(8, -18);
-        ctx.lineTo(arm[0], arm[1]);
+        ctx.moveTo(8 * CHAR_SCALE, -18 * CHAR_SCALE);
+        ctx.lineTo(arm[0] * CHAR_SCALE, arm[1] * CHAR_SCALE);
         ctx.stroke();
         ctx.fillStyle = "#e4c2a4";
         ctx.beginPath();
-        ctx.arc(arm[0], arm[1], 4.5, 0, Math.PI * 2);
+        ctx.arc(arm[0] * CHAR_SCALE, arm[1] * CHAR_SCALE, 4.5 * CHAR_SCALE, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
       return;
     }
-    const sc = e.scale || 1;
+    const sc = (e.scale || 1) * CHAR_SCALE;
     ctx.save();
     ctx.translate(e.x, e.y);
     if (e.dim) {
@@ -2159,21 +2052,22 @@
   function drawSilhouette(e) {
     const img = spriteFor(e);
     if (imgReady(img)) {
-      const h = state.revealed.has(e.id) ? 58 : 84;
+      const h = 60 * CHAR_SCALE;
       const w = h * img.width / img.height;
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.fillStyle = "rgba(0,0,0,0.3)";
       ctx.beginPath();
-      ctx.ellipse(0, 10, 16, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 10 * CHAR_SCALE, 16 * CHAR_SCALE, 6 * CHAR_SCALE, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(img, -w / 2, -h + 12, w, h);
+      ctx.drawImage(img, -w / 2, -h + 12 * CHAR_SCALE, w, h);
       ctx.restore();
       return;
     }
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.rotate(e.lean || 0);
+    ctx.scale(CHAR_SCALE, CHAR_SCALE);
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.beginPath();
     ctx.ellipse(0, 10, 16, 6, -e.lean || 0, 0, Math.PI * 2);
@@ -2215,22 +2109,23 @@
   function drawPlayer() {
     const pimg = playerFrame();
     if (imgReady(pimg)) {
-      const h = 60;
+      const h = 60 * CHAR_SCALE;
       const w = h * pimg.width / pimg.height;
-      const bob = state.moving ? Math.sin(time * 10) * 1.4 : 0;
+      const bob = state.moving ? Math.sin(time * 10) * 1.4 * CHAR_SCALE : 0;
       ctx.save();
       ctx.translate(state.px, state.py + bob);
       ctx.fillStyle = "rgba(0,0,0,0.28)";
       ctx.beginPath();
-      ctx.ellipse(0, 8, 14, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 8 * CHAR_SCALE, 14 * CHAR_SCALE, 5 * CHAR_SCALE, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(pimg, -w / 2, -h + 10, w, h);
+      ctx.drawImage(pimg, -w / 2, -h + 10 * CHAR_SCALE, w, h);
       ctx.restore();
       return;
     }
-    const bob = state.moving ? Math.sin(time * 10) * 1.4 : 0;
+    const bob = state.moving ? Math.sin(time * 10) * 1.4 * CHAR_SCALE : 0;
     ctx.save();
     ctx.translate(state.px, state.py + bob);
+    ctx.scale(CHAR_SCALE, CHAR_SCALE);
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.beginPath();
     ctx.ellipse(0, 8, 14, 6, 0, 0, Math.PI * 2);
@@ -2258,21 +2153,79 @@
     }
     ctx.restore();
   }
-  function drawLabel(e, hot) {
-    const show = hot || e.kind === "person" || e.kind === "talk" || e.kind === "note" || e.kind === "mark" || e.kind === "silhouette";
-    if (!show) return;
-    const text = displayName(e);
-    ctx.font = "13px 'WenQuanYi Micro Hei', sans-serif";
-    const w = ctx.measureText(text).width;
-    ctx.fillStyle = hot ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.78)";
-    ctx.fillRect(e.x - w / 2 - 4, e.y + 14, w + 8, 16);
-    ctx.fillStyle = "#2a2118";
-    ctx.fillText(text, e.x - w / 2, e.y + 26);
+  function labelWanted(e, hot) {
+    return hot || e.kind === "person" || e.kind === "talk" || e.kind === "note" || e.kind === "mark" || e.kind === "silhouette";
+  }
+  function drawLabels(ents, near) {
+    const fontPx = Math.round(10 * CHAR_SCALE);
+    const padX = 3 * CHAR_SCALE;
+    const boxH = 13 * CHAR_SCALE;
+    ctx.font = fontPx + "px 'WenQuanYi Micro Hei', sans-serif";
+    const cam = camera();
+    const canvasRect = canvas.getBoundingClientRect();
+    const hint = document.querySelector(".hintbar");
+    const hintTop = hint && hint.getBoundingClientRect().height
+      ? hint.getBoundingClientRect().top
+      : canvasRect.bottom - 112;
+    const items = [];
+    for (const e of ents) {
+      const hot = e === near && canTouch(e);
+      if (!labelWanted(e, hot)) continue;
+      const text = displayName(e);
+      const w = ctx.measureText(text).width + padX * 2;
+      const below = e.y + 14 * CHAR_SCALE;
+      const head = e.y - ((e.sit ? 52 : 64) * (e.scale || 1) * CHAR_SCALE);
+      let y = below;
+      const screenBottom = canvasRect.top + (below + boxH - cam.y) * cam.scale;
+      if (screenBottom > hintTop - 8) y = head - boxH - 4 * CHAR_SCALE;
+      items.push({
+        e, hot, text,
+        x: e.x - w / 2,
+        y,
+        w, h: boxH,
+      });
+    }
+    for (let pass = 0; pass < 12; pass++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i];
+          const b = items[j];
+          const overlapX = a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x;
+          const overlapY = a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
+          if (!overlapX || !overlapY) continue;
+          const pushX = (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + 4) / 2;
+          if (a.e.x <= b.e.x) {
+            a.x -= pushX;
+            b.x += pushX;
+          } else {
+            a.x += pushX;
+            b.x -= pushX;
+          }
+          if (Math.abs(a.y - b.y) < boxH) {
+            if (a.e.y <= b.e.y) b.y += boxH + 3;
+            else a.y += boxH + 3;
+          }
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    for (const item of items) {
+      const minX = cam.x + 4;
+      const maxX = cam.x + cam.w - item.w - 4;
+      item.x = Math.max(minX, Math.min(item.x, maxX));
+      ctx.fillStyle = item.hot ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.78)";
+      ctx.fillRect(item.x, item.y, item.w, item.h);
+      ctx.fillStyle = "#2a2118";
+      ctx.font = fontPx + "px 'WenQuanYi Micro Hei', sans-serif";
+      ctx.fillText(item.text, item.x + padX, item.y + 10 * CHAR_SCALE);
+    }
   }
   function drawRange(w, strong) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 2.4);
     ctx.beginPath();
-    ctx.arc(w.x, w.y, 74 + pulse * 10, 0, Math.PI * 2);
+    ctx.arc(w.x, w.y, SPOT - 6 + pulse * 6, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255, 214, 120, " + (0.16 + pulse * 0.1) + ")";
     ctx.fill();
     ctx.beginPath();
@@ -2293,7 +2246,12 @@
   }
   function drawWatchIcon(w, active) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 3);
-    const near = Math.hypot(state.px - w.x, state.py - w.y) < SPOT;
+    const near = Math.hypot(state.px - w.x, state.py - w.y) <= SPOT;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, SPOT - 4 + pulse * 4, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 232, 170, " + (0.55 + pulse * 0.3) + ")";
+    ctx.lineWidth = 3;
+    ctx.stroke();
     ctx.beginPath();
     ctx.arc(w.x, w.y, 42 + pulse * 6 + (near ? 5 : 0), 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255, 220, 130, " + (0.22 + pulse * 0.16) + ")";
@@ -2348,70 +2306,16 @@
     const found = list.filter((c) => state.clues.has(c.id)).length;
     return "線索 " + found + "/" + list.length;
   }
-  function stashPose() {
-    if (!state.loc) return;
-    pose[state.renderMode] = {
-      loc: state.loc, px: state.px, py: state.py, past: state.past, split: state.split,
-    };
-  }
-  function settleHere(px, py, past, split) {
-    const L = loc();
-    state.split = split == null ? state.split : split;
-    state.dest = null;
-    let x = px;
-    let y = py;
-    const watch = past && (L.watches || []).find((w) => w.id === past);
-    state.past = watch ? past : null;
-    if (!(x >= 14 && y >= 14 && x <= L.w - 14 && y <= L.h - 14) || blocked(x, y)) {
-      x = L.spawn.x;
-      y = L.spawn.y;
-    }
-    // 不強制把玩家拉回懷錶圓圈內。
-    state.px = x;
-    state.py = y;
-  }
-  function syncRenderButton() {
-    const btn = el.renderBtn;
-    if (!btn) return;
-    const mode = state.renderMode === "graybox" ? "graybox" : "art";
-    for (const node of btn.querySelectorAll("[data-mode]")) {
-      node.classList.toggle("on", node.dataset.mode === mode);
-    }
-    btn.setAttribute("aria-label", mode === "graybox" ? "目前是白膜，點一下換成圖片" : "目前是圖片，點一下換成白膜");
-    document.body.classList.toggle("v2", mode === "art");
-    document.body.classList.toggle("v1", mode !== "art");
-  }
-  function setRenderMode(mode) {
-    if (mode !== "art" && mode !== "graybox") return;
-    if (mode === state.renderMode) {
-      syncRenderButton();
-      return;
-    }
-    const prev = state.renderMode;
-    if (state.loc) stashPose();
-    state.renderMode = mode;
-    if (!SHOT) {
-      try { localStorage.setItem(SKIN_KEY, mode); } catch (err) { /* private mode */ }
-    }
-    applyLayout(mode);
-    if (state.loc && LOCS[state.loc]) {
-      const saved = pose[mode];
-      if (saved && saved.loc === state.loc) settleHere(saved.px, saved.py, saved.past, saved.split);
-      else {
-        const from = prev === "graybox" ? world.GRAY_LOCS[state.loc] : world.LOCS[state.loc];
-        const to = LOCS[state.loc];
-        settleHere(state.px / from.w * to.w, state.py / from.h * to.h, state.past, state.split);
-      }
-      if (state.book) renderBook();
-      syncHud();
-    }
-    syncRenderButton();
-  }
-  function toggleRenderMode() {
-    setRenderMode(state.renderMode === "graybox" ? "art" : "graybox");
+  function areaClueLabel() {
+    const list = CLUES.filter((c) => c.loc === state.loc);
+    const found = list.filter((c) => state.clues.has(c.id)).length;
+    return "本區線索 " + found + "/" + list.length;
   }
   function syncHud() {
-    if (state.screen !== "play") return;
+    if (state.screen !== "play") {
+      syncQuestGuide();
+      return;
+    }
     const L = loc();
     el.locName.textContent = L.name;
     el.locEra.textContent = eraText();
@@ -2420,6 +2324,7 @@
       el.locEraBadge.classList.toggle("past", !!state.past);
     }
     if (el.hudClues) el.hudClues.textContent = locClueCount();
+    if (el.locClues) el.locClues.textContent = areaClueLabel();
     el.locEra.classList.toggle("past", !!state.past);
     el.locGoal.textContent = "";
     const pc = percent();
@@ -2433,7 +2338,36 @@
     if (el.watchBtn && !el.watchBtn.querySelector("span")) el.watchBtn.textContent = "懷錶";
     el.watchBtn.classList.toggle("live", !!spot);
     el.watchBtn.classList.toggle("onpast", !!state.past);
-    syncRenderButton();
+    syncQuestGuide();
+  }
+  function questLines() {
+    const tutor = window.BBNTutorial && window.BBNTutorial.state;
+    if (tutor && tutor.active && !tutor.done && (tutor.step === "find-clue" || tutor.step === "sugar-talk")) {
+      return ["前往紅色三角型標示處"];
+    }
+    if (percent() >= 100) return ["已經調查完畢，可以在記錄簿中按繳交"];
+    const lines = [];
+    if (state.loc && locCluesDone(state.loc)) {
+      lines.push("●此區調查的差不多了，可以去其他地圖看看");
+      lines.push("●任務2：在記錄簿完成人物檔案");
+      lines.push("●任務3：在記錄簿完成劇情補全");
+      lines.push("●任務1：讓還原度到達100%並繳交");
+    } else {
+      lines.push("●任務3：在此處與人物對話或找尋線索");
+      lines.push("●任務2：在記錄簿推理謎題增加還原度");
+      lines.push("●任務1：讓還原度到達100%並按繳交");
+    }
+    const L = loc();
+    if (L && L.watches && L.watches.length > 1) lines.push("此區域有上下兩個探索點");
+    return lines;
+  }
+  function syncQuestGuide() {
+    const box = document.getElementById("quest-guide");
+    if (!box) return;
+    const show = state.screen === "play" && !state.book;
+    box.classList.toggle("hidden", !show);
+    if (!show) return;
+    box.innerHTML = questLines().map((line) => `<p>${esc(line)}</p>`).join("");
   }
 
   function worldFromEvent(ev) {
@@ -2467,6 +2401,52 @@
     }
     for (const c of CLUES) {
       if (!ENTITIES.some((e) => e.clueId === c.id)) errors.push("no entity " + c.id);
+    }
+    const furniture = [
+      { loc: "dorm", x: 318, y: 828, w: 236, h: 112 },
+      { loc: "dorm", x: 292, y: 1036, w: 250, h: 142 },
+      { loc: "dorm", x: 933, y: 705, w: 234, h: 72 },
+      { loc: "dorm", x: 230, y: 1248, w: 390, h: 36 },
+      { loc: "dorm", x: 580, y: 400, w: 230, h: 120 },
+      { loc: "dorm", x: 375, y: 525, w: 162, h: 72 },
+      { loc: "li", x: 253, y: 214, w: 152, h: 148 },
+      { loc: "li", x: 852, y: 214, w: 169, h: 115 },
+      { loc: "shimu", x: 332, y: 500, w: 156, h: 130 },
+    ];
+    const stools = [
+      { loc: "dorm", x: 338, y: 918, w: 52, h: 48 },
+      { loc: "dorm", x: 430, y: 918, w: 52, h: 48 },
+      { loc: "dorm", x: 338, y: 1196, w: 58, h: 50 },
+      { loc: "dorm", x: 448, y: 1196, w: 56, h: 50 },
+    ];
+    for (const e of ENTITIES) {
+      if (e.kind !== "person" && e.kind !== "silhouette" && e.kind !== "talk") continue;
+      const foot = { x: e.x - 14 * CHAR_SCALE, y: e.y - 4 * CHAR_SCALE, w: 28 * CHAR_SCALE, h: 14 * CHAR_SCALE };
+      const era = e.era === "present" ? "present" : "past";
+      for (const p of PROPS) {
+        if (p.loc !== e.loc || !p.solid) continue;
+        if (p.era !== "all" && p.era !== era) continue;
+        if (era === "past" && p.pastId && p.pastId !== e.pastId) continue;
+        if (era === "present" && p.era === "past") continue;
+        if (e.sleep) continue;
+        const box = rectOf(p);
+        if (foot.x < box.x + box.w && foot.x + foot.w > box.x && foot.y < box.y + box.h && foot.y + foot.h > box.y) {
+          errors.push(e.id + " stands in collider");
+        }
+      }
+      for (const box of furniture) {
+        if (box.loc !== e.loc) continue;
+        if (e.sleep) continue;
+        if (foot.x < box.x + box.w && foot.x + foot.w > box.x && foot.y < box.y + box.h && foot.y + foot.h > box.y) {
+          errors.push(e.id + " stands on furniture");
+        }
+      }
+      for (const box of stools) {
+        if (box.loc !== e.loc || e.sit) continue;
+        if (foot.x < box.x + box.w && foot.x + foot.w > box.x && foot.y < box.y + box.h && foot.y + foot.h > box.y) {
+          errors.push(e.id + " stands on a cushion");
+        }
+      }
     }
     if (errors.length) console.warn("selfCheck", errors);
     return errors;
@@ -2573,7 +2553,11 @@
     window.addEventListener("keydown", (ev) => {
       if (!dialogueVisible()) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (ev.code === "Space" || ev.code === "Enter") {
+      if ((ev.code === "KeyQ" || ev.code === "KeyE") && window.BBNTutorial && window.BBNTutorial.state && window.BBNTutorial.state.step === "qe") {
+        down.add(ev.code);
+        return;
+      }
+      if (ev.code === "Space" || ev.code === "Enter" || ev.code === "KeyF") {
         block(ev);
         if (!ev.repeat) advanceOpenDialogue();
         return;
@@ -2611,25 +2595,26 @@
       if (state.book) closeBook();
       else openBook("bag");
     });
-    if (el.renderBtn) {
-      el.renderBtn.addEventListener("click", (ev) => {
-        if (!hudAllowed("btn-render")) return;
-        const pick = ev.target && ev.target.dataset && ev.target.dataset.mode;
-        if (pick === "art" || pick === "graybox") setRenderMode(pick);
-        else toggleRenderMode();
-      });
-    }
-    syncRenderButton();
     document.getElementById("btn-submit").addEventListener("click", askSubmit);
-    document.getElementById("submit-continue").addEventListener("click", () => el.submit.classList.add("hidden"));
-    document.getElementById("submit-end").addEventListener("click", () => {
+    document.getElementById("submit-continue").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      el.submit.classList.add("hidden");
+    });
+    document.getElementById("submit-end").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
       playEndingCinema();
     });
-    document.getElementById("end-cinema-title").addEventListener("click", () => {
+    document.getElementById("end-cinema-title").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
       document.getElementById("end-cinema").classList.add("hidden");
       showScreen("title");
     });
-    document.getElementById("end-cinema-replay").addEventListener("click", () => {
+    document.getElementById("end-cinema-replay").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
       localStorage.removeItem(KEY);
       localStorage.removeItem("shaoshu-tutorial-v1");
       location.href = location.pathname;
@@ -2666,6 +2651,8 @@
     syncFullscreenBtn();
     lockViewportZoom();
     document.getElementById("coach-ok").addEventListener("click", dismissCoach);
+    const noteClose = document.getElementById("teacher-note-close");
+    if (noteClose) noteClose.addEventListener("click", hideTeacherNote);
     for (const btn of el.book.querySelectorAll("[data-tab]")) {
       btn.addEventListener("click", () => {
         state.tab = btn.dataset.tab;
@@ -2789,21 +2776,13 @@
       if (dialogueVisible()) return;
       if (!state.dialog || el.dialog.classList.contains("hidden")) return;
       const t = ev.target;
-      if (t.closest && t.closest("#dlg-buttons button, #dlg-arrow, #btn-fullscreen, #tutor-skip, #tutor-dialog, #book, #submit-view, #coach, .place-card, .pin, #btn-book, #btn-leave, #btn-watch, #btn-render, .sidebtns")) return;
+      if (t.closest && t.closest("#dlg-buttons button, #dlg-arrow, #btn-fullscreen, #tutor-skip, #tutor-dialog, #book, #submit-view, #coach, .place-card, .pin, #btn-book, #btn-leave, #btn-watch, .sidebtns")) return;
       advanceGameDialog();
     });
     window.addEventListener("keydown", (ev) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) ev.preventDefault();
       down.add(ev.code);
       if (ev.repeat) return;
-      if (ev.code === "KeyG") {
-        const tag = ev.target && ev.target.tagName;
-        if (tag !== "INPUT" && tag !== "TEXTAREA") {
-          ev.preventDefault();
-          if (!modalLocked() && hudAllowed("btn-render")) toggleRenderMode();
-        }
-        return;
-      }
       if (state.screen === "play" && !state.dialog && !state.coach && ev.code === "Tab") {
         ev.preventDefault();
         if (modalLocked() && !(window.BBNTutorial && window.BBNTutorial.allowHud && window.BBNTutorial.allowHud("btn-book"))) return;
@@ -2834,7 +2813,7 @@
         }
         return;
       }
-      if (ev.target && ev.target.tagName === "BUTTON" && state.screen === "play" && !state.book && !state.dialog && ev.target.closest("#hud, .sidebtns, .hud, #btn-render, #btn-leave, #btn-book, #btn-watch, #btn-fullscreen")) ev.target.blur();
+      if (ev.target && ev.target.tagName === "BUTTON" && state.screen === "play" && !state.book && !state.dialog && ev.target.closest("#hud, .sidebtns, .hud, #btn-leave, #btn-book, #btn-watch, #btn-fullscreen")) ev.target.blur();
       else if (ev.target && ev.target.tagName === "BUTTON") return;
       if (ev.code === "Space" && !paused()) toggleWatch();
       if (ev.code === "KeyM" && state.screen === "play" && !state.dialog && !state.coach) {
@@ -3000,6 +2979,9 @@
     interact(ENTITIES.find((e) => e.id === "T9"));
     ok(document.getElementById("dlg-text").textContent.indexOf("後院銷毀證據") < 0, "note meaning line removed");
     ok(document.getElementById("dlg-text").textContent.indexOf("後山雲起暮天寒") >= 0, "acrostic still shown");
+    ok(document.getElementById("dlg-text").textContent.indexOf("這似乎是一首藏頭詩。") >= 0, "note ends with the acrostic hint");
+    ok(!!document.querySelector("#dialog .poem-vertical"), "note is set vertically");
+    ok(!document.querySelector("#dialog .code-line strong"), "note has no red emphasis");
     closeDialog();
     ok(document.getElementById("toast").textContent.indexOf("已收入紀錄簿") < 0 || true, "story clue toast");
     state.clues.delete("T1");
@@ -3030,7 +3012,25 @@
     ok(document.querySelector("#screen-help .controls-list").textContent.indexOf("空白鍵") >= 0, "tutorial lists the watch");
     ok(document.querySelector("#screen-help").textContent.indexOf("全都熟悉了") >= 0, "tutorial leads to the map");
     const t14 = clueById("T14");
-    ok(t14.text === "刑場的草叢裡找到的名條，沾了血，有兩個彈孔。執行紀錄寫著蓄意殺人報復，執行「槍決」。", "T14 keeps the original hint");
+    ok(t14.name === "染血的名牌" && t14.text === "林阿土從刑場的草叢裡找到的染血名牌，夾在秀蘭的照片後面，名牌寫著，執行「槍決」。", "T14 keeps the renamed nameplate hint");
+    ok(t14.where === "阿土倉庫裡", "T14 place is 阿土倉庫裡");
+    const t15 = clueById("T15");
+    ok(t14.keyword === "槍決" && t15.keyword === "死刑", "T15 ending keyword is 死刑");
+    ok(CLUES.every((c) => c.keyword !== "同日槍決"), "同日槍決 is no longer a keyword");
+    ok(PARAS.every((p) => String(p.text || "").indexOf("同日槍決") < 0), "story text no longer names 同日槍決 as a keyword");
+    state.clues.add("T14");
+    state.clues.add("T15");
+    openBook("people");
+    const gunChips = [...document.querySelectorAll("#book .v2pool .chip, #book .pool .chip")].filter((n) => n.textContent === "槍決");
+    ok(gunChips.length === 1, "keyword pool shows one 槍決 chip (" + gunChips.length + ")");
+    const deathChips = [...document.querySelectorAll("#book .v2pool .chip, #book .pool .chip")].filter((n) => n.textContent === "死刑");
+    ok(deathChips.length === 1, "keyword pool shows one 死刑 chip (" + deathChips.length + ")");
+    tryKeyword("槍決", "林秀蘭", "結局", null);
+    ok(state.slots.has(slotKey("林秀蘭", "結局")), "槍決 fills 林秀蘭 結局");
+    tryKeyword("死刑", "張志明", "結局", null);
+    ok(state.slots.has(slotKey("張志明", "結局")), "死刑 fills 張志明 結局");
+    openBook("people");
+    ok([...document.querySelectorAll("#book .bio")].every((n) => n.textContent.trim() === "？？？"), "roles stay hidden until 職業 is filled");
     const t20 = clueById("T20");
     ok(t20.name === "林阿土的出獄證明書" && t20.text.indexOf("林阿土的出獄證明書") >= 0, "T20 release paper");
     ok(PARAS.find((p) => p.no === 16).text.indexOf("肩章也掉在火堆旁") >= 0, "paragraph 16 says 肩章");
@@ -3039,8 +3039,8 @@
     const zm = ENTITIES.find((e) => e.id === "zm-burn");
     const board = ENTITIES.find((e) => e.id === "T5");
     const pairD = Math.hypot(xl.x - zm.x, xl.y - zm.y);
-    ok(pairD < 50, "志明 and 秀蘭 stand together (" + Math.round(pairD) + ")");
-    ok(Math.hypot(board.x - (xl.x + zm.x) / 2, board.y - (xl.y + zm.y) / 2) < 80, "shoulder board is beside them");
+    ok(pairD < 130, "志明 and 秀蘭 stand together (" + Math.round(pairD) + ")");
+    ok(Math.hypot(board.x - (xl.x + zm.x) / 2, board.y - (xl.y + zm.y) / 2) < 120, "shoulder board is beside them");
     ["T2", "T6", "T11"].forEach((id) => state.clues.add(id));
     showScreen("play");
     state.storyWho = "全部";
@@ -3276,6 +3276,7 @@
     if (state.screen === "play" && loc()) {
       try {
         update(dt);
+        followCamera(dt);
         draw();
         syncHud();
       } catch (err) {
@@ -3295,10 +3296,12 @@
   resize();
   if (!SHOT) load();
   const problems = selfCheck();
+  holdNotes = false;
+  hideTeacherNote();
   window.__demo = {
     state, enterLoc, interact, toggleWatch, placeWatch, percent, slotsDone, paraOpen, tryKeyword, tryName, selfCheck, problems, mapLabelHits, artReady,
-    dialogueVisible,
-    setRenderMode, toggleRenderMode, blocked, camera, showScreen, openBook, closeBook, askSubmit, showSubmit, playEndingCinema, toast, toastPara,
+    dialogueVisible, charScale: CHAR_SCALE,
+    blocked, camera, showScreen, openBook, closeBook, askSubmit, showSubmit, playEndingCinema, toast, toastPara,
     get CLUES() { return CLUES; }, get PARAS() { return PARAS; }, get RELS() { return RELS; }, get PEOPLE() { return PEOPLE; },
     get LOCS() { return LOCS; }, get ENTITIES() { return ENTITIES; },
     redraw() { resize(); draw(); syncHud(); },
@@ -3319,7 +3322,7 @@
     },
   };
   if (params.has("hook")) {
-    window.__bbn = { enterLoc, placeWatch, aimWatch, setRenderMode, openBook, showScreen, state,
+    window.__bbn = { enterLoc, placeWatch, aimWatch, openBook, showScreen, state,
       get LOCS() { return LOCS; }, get ENTITIES() { return ENTITIES; } };
   }
   if (SHOT) applyShot(SHOT);

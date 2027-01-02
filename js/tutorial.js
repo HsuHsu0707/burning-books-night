@@ -26,7 +26,7 @@
     ch7b: ["那裡好像有線索，去看一下吧"],
     ch8: [
       "找到的線索會收錄到紀錄簿裡",
-      "點開打開紀錄簿",
+      "打開紀錄簿",
     ],
     ch9: [
       "可以點選紀錄本查看線索",
@@ -58,6 +58,7 @@
     spotB: document.getElementById("tutor-spot-b"),
     spotPlayer: document.getElementById("tutor-spot-player"),
     arrow: document.getElementById("tutor-arrow"),
+    arrowB: document.getElementById("tutor-arrow-b"),
     drag: document.getElementById("tutor-drag"),
     skip: document.getElementById("tutor-skip"),
     dialog: document.getElementById("tutor-dialog"),
@@ -115,6 +116,7 @@
     hideBox(ui.spotB);
     hideBox(ui.spotPlayer);
     hideBox(ui.arrow);
+    hideBox(ui.arrowB);
     hideBox(ui.drag);
     ui.root.classList.remove("spot-cut");
     ui.mask.classList.remove("solid", "dim", "qe-clear");
@@ -207,14 +209,18 @@
   }
 
   function placeSpot(rect, pad) {
-    if (!rect) { hideBox(ui.spot); ui.root.classList.remove("spot-cut"); return; }
+    if (!state.active || state.done) { clearSpot(); return; }
+    if (!rect) { hideBox(ui.spot); ui.root.classList.remove("spot-cut"); hideBox(ui.arrow); return; }
     boxStyle(ui.spot, rect, pad);
     ui.root.classList.add("spot-cut");
     ui.mask.classList.remove("solid", "dim");
+    syncFrameArrows();
   }
 
   function placeSpotB(rect, pad) {
+    if (!state.active || state.done) return;
     boxStyle(ui.spotB, rect, pad);
+    syncFrameArrows();
   }
 
   function placePlayer(rect, pad) {
@@ -294,11 +300,40 @@
   }
 
   function placeArrow(x, y) {
-    const space = overlaySpace();
     const point = toLocalPoint(x, y);
-    ui.arrow.classList.remove("hidden");
-    ui.arrow.style.left = Math.max(16, Math.min(point.x, space.width - 16)) + "px";
-    ui.arrow.style.top = Math.max(28, Math.min(point.y, space.height - 28)) + "px";
+    placeArrowOn(ui.arrow, point.x, point.y);
+  }
+
+  function placeArrowOn(node, x, y) {
+    if (!node) return;
+    const space = overlaySpace();
+    node.classList.remove("hidden");
+    node.style.left = Math.max(16, Math.min(x, space.width - 16)) + "px";
+    node.style.top = Math.max(28, Math.min(y, space.height - 28)) + "px";
+  }
+
+  function spotBox(node) {
+    if (!node || node.classList.contains("hidden")) return null;
+    const left = parseFloat(node.style.left);
+    const top = parseFloat(node.style.top);
+    const width = parseFloat(node.style.width);
+    const height = parseFloat(node.style.height);
+    if (![left, top, width, height].every(isFinite) || width < 2 || height < 2) return null;
+    return { left: left, top: top, width: width, height: height };
+  }
+
+  function syncFrameArrows() {
+    if (!state.active || state.done) {
+      hideBox(ui.arrow);
+      hideBox(ui.arrowB);
+      return;
+    }
+    const a = spotBox(ui.spot);
+    const b = spotBox(ui.spotB);
+    if (a) placeArrowOn(ui.arrow, a.left + a.width / 2, a.top - 4);
+    else hideBox(ui.arrow);
+    if (b) placeArrowOn(ui.arrowB, b.left + b.width / 2, b.top - 4);
+    else hideBox(ui.arrowB);
   }
 
   function portraitPack(pack) {
@@ -519,10 +554,38 @@
       && rect.left + rect.width > 0 && rect.top + rect.height > 0;
   }
 
+  function tutorTalking() {
+    const dlg = document.getElementById("tutor-dialog");
+    const gameDlg = document.getElementById("dialog");
+    return !!((dlg && !dlg.classList.contains("hidden")) || (gameDlg && !gameDlg.classList.contains("hidden")));
+  }
+
+  function playerGuideRect() {
+    const d = demo();
+    const g = game();
+    if (!d || !g || !d.worldToScreen) return null;
+    const player = d.worldToScreen(g.px, g.py);
+    if (!player || !isFinite(player.x) || !isFinite(player.y)) return null;
+    const cs = d.charScale || 1.5;
+    const scale = player.scale || 1;
+    const height = 68 * cs * scale;
+    const width = 40 * cs * scale;
+    return {
+      left: player.x - width / 2,
+      top: player.y - height + 12 * cs * scale,
+      width: width,
+      height: height,
+      x: player.x,
+      y: player.y,
+      scale: scale,
+    };
+  }
+
   function pointClue() {
     const d = demo();
     const g = game();
     if (!d || !g || !d.worldToScreen) return;
+    if (tutorTalking()) { clearSpot(); return; }
     const clue = firstSugarClue();
     if (!clue) return;
     state.clueId = clue.id;
@@ -531,16 +594,16 @@
     if (!rect) return;
     showRoot(true);
     ui.mask.classList.remove("solid");
-    const player = d.worldToScreen(g.px, g.py);
-    placeArrow(rect.x, rect.y - rect.height / 2 - 8);
+    const player = playerGuideRect();
     if (clueOnScreen(rect)) {
       placeSpot({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, 8);
     } else {
       hideBox(ui.spot);
       ui.root.classList.remove("spot-cut");
+      hideBox(ui.arrow);
     }
-    if (player && isFinite(player.x) && isFinite(player.y)) {
-      placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
+    if (player) {
+      placePlayer(player, 8);
       showDragArrow(
         { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
         { left: rect.x - 8, top: rect.y - 8, width: 16, height: 16 }
@@ -574,12 +637,12 @@
     const g = game();
     const step = state.step;
     if (step === "find-clue") {
-      if (!g || g.book || g.screen === "map" || g.dialog) return;
+      if (!g || g.book || g.screen === "map" || g.dialog || tutorTalking()) { clearSpot(); return; }
       pointClue();
       return;
     }
-    if (step === "walk-watch") {
-      if (!g || g.book || g.screen === "map" || g.dialog) return;
+    if (step === "walk-watch" || step === "place-watch") {
+      if (!g || g.book || g.screen === "map" || g.dialog || tutorTalking()) { clearSpot(); return; }
       pointWatch();
       return;
     }
@@ -649,6 +712,7 @@
   function clearWorldGuide() {
     hideBox(ui.spotPlayer);
     hideBox(ui.arrow);
+    hideBox(ui.arrowB);
     hideBox(ui.drag);
   }
 
@@ -748,7 +812,7 @@
   function keywordTargets() {
     const d = demo();
     const clue = d.CLUES.find((c) => c.id === state.clueId) || tutorialClue();
-    const chip = [...document.querySelectorAll("#book .chip[data-payload]")].find((n) => n.dataset.payload === "kw:" + clue.keyword);
+    const chip = [...document.querySelectorAll("#book .chip[data-payload]")].find((n) => n.dataset.payload === "kw:" + clue.id || n.dataset.payload === "kw:" + clue.keyword);
     const slot = document.querySelector('#book .slot[data-person="' + clue.person + '"][data-field="' + clue.field + '"]');
     const card = [...document.querySelectorAll("#book .pcard")].find((n) => {
       const title = n.querySelector("h3");
@@ -948,19 +1012,23 @@
 
   function pointWatch() {
     const d = demo();
+    if (!d || !d.worldToScreen) return;
+    if (tutorTalking()) { clearSpot(); return; }
     const w = d.LOCS.sugar.watches[0];
     const pos = d.worldToScreen(w.x, w.y);
-    const g = game();
-    const player = d.worldToScreen(g.px, g.py);
+    const player = playerGuideRect();
+    const scale = (pos && pos.scale) || 1;
+    const radius = 52 * scale;
     showRoot(true);
     ui.mask.classList.remove("solid");
-    placeSpot({ left: pos.x - 30, top: pos.y - 30, width: 60, height: 60 }, 10);
-    placePlayer({ left: player.x - 26, top: player.y - 42, width: 52, height: 70 }, 10);
-    placeArrow(pos.x, pos.y - 40);
-    showDragArrow(
-      { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
-      { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
-    );
+    placeSpot({ left: pos.x - radius, top: pos.y - radius, width: radius * 2, height: radius * 2 }, 10);
+    if (player) placePlayer(player, 8);
+    if (player) {
+      showDragArrow(
+        { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
+        { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
+      );
+    }
     state.lock = null;
   }
 
@@ -968,7 +1036,7 @@
     const d = demo();
     const g = game();
     const w = d.LOCS.sugar.watches[0];
-    return Math.hypot(g.px - w.x, g.py - w.y) < 70;
+    return Math.hypot(g.px - w.x, g.py - w.y) <= 110;
   }
 
   function askPlaceWatch() {
@@ -1022,6 +1090,13 @@
     setStep("done");
     hideDialog();
     clearSpot();
+    hideBox(ui.spot);
+    hideBox(ui.spotB);
+    hideBox(ui.spotPlayer);
+    hideBox(ui.arrow);
+    hideBox(ui.arrowB);
+    hideBox(ui.drag);
+    ui.root.classList.remove("spot-cut");
     showRoot(false);
     ui.envelope.classList.add("hidden");
     writeSave({ done: true });
@@ -1054,6 +1129,14 @@
     if (!state.active || state.done) return true;
     if (state.step === "qe") return true;
     return !blocksPlay();
+  }
+
+  function allowWorld(ent) {
+    if (!state.active || state.done) return true;
+    if (state.step === "find-clue" || state.step === "sugar-talk") {
+      return !!(ent && ent.clueId === TUTOR_CLUE);
+    }
+    return true;
   }
 
   function allowHud(id) {
@@ -1143,7 +1226,7 @@
       }
       if (ev.target.closest && ev.target.closest("#tutor-skip, #btn-fullscreen, #dlg-buttons button, #book button, #book .tile, #book-close, #btn-book")) return;
       if ((state.lock === "map-pick" || state.step === "map-pick") && allowed(ev)) return;
-      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view"))) return;
+      if (state.soft && allowed(ev) && !(ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, .sidebtns, #view"))) return;
       ev.preventDefault();
       ev.stopPropagation();
       advanceDialog();
@@ -1197,7 +1280,7 @@
     document.addEventListener("pointerdown", (ev) => {
       if (!state.active || state.done) return;
       if (ev.target.closest && ev.target.closest("#tutor-skip, #tutor-dialog, #btn-fullscreen")) return;
-      if (state.pack && ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, #btn-render, .sidebtns, #view")) {
+      if (state.pack && ev.target.closest && ev.target.closest("#hud, #btn-watch, #btn-book, #btn-leave, .sidebtns, #view")) {
         ev.preventDefault();
         ev.stopPropagation();
         return;
@@ -1260,12 +1343,12 @@
         // Keep the Q/E lesson open so the split can rotate in view; the player continues by clicking the dialog.
         return;
       }
-      if (state.step === "qe" && (ev.code === "KeyF" || ev.code === "KeyG" || ev.code === "Tab" || ev.code === "KeyM" || ev.code === "Space")) {
+      if (state.step === "qe" && (ev.code === "KeyF" || ev.code === "Tab" || ev.code === "KeyM" || ev.code === "Space")) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
         return;
       }
-      if ((state.pack || (game() && game().dialog)) && (ev.code === "KeyG" || ev.code === "Tab" || ev.code === "KeyM")) {
+      if ((state.pack || (game() && game().dialog)) && (ev.code === "Tab" || ev.code === "KeyM")) {
         if (!(state.lock === "open-book" && ev.code === "Tab")) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
@@ -1275,12 +1358,18 @@
   }
 
   function tick() {
-    if (!state.active || state.done) return;
+    if (!state.active || state.done) {
+      clearSpot();
+      return;
+    }
     const g = game();
     if (!g) return;
-    const overlayOpen = !!(g.book || g.screen === "map" || g.dialog);
+    const overlayOpen = !!(g.book || g.screen === "map" || g.dialog || tutorTalking());
     if (overlayOpen || (state.step !== "find-clue" && state.step !== "walk-watch" && state.step !== "place-watch")) {
       hideBox(ui.spotPlayer);
+    }
+    if (overlayOpen && (state.step === "find-clue" || state.step === "walk-watch" || state.step === "place-watch")) {
+      clearSpot();
     }
     if (state.step === "find-clue" && !overlayOpen) pointClue();
     if ((state.step === "bag" || state.step === "bag-pick") && g.book) refreshBookSpot();
@@ -1295,13 +1384,16 @@
       pointWatch();
       if (atWatch()) askPlaceWatch();
     }
+    if (state.step === "place-watch" && !overlayOpen) pointWatch();
     if (state.step === "explore" || state.step === "qe") sugarClearTalk();
+    syncFrameArrows();
     requestAnimationFrame(tick);
   }
 
   window.BBNTutorial = {
     blocksPlay: blocksPlay,
     allowQE: allowQE,
+    allowWorld: allowWorld,
     allowHud: allowHud,
     advance: advanceDialog,
     hasLine: function () { return !!state.pack; },
