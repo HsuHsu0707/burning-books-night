@@ -232,11 +232,11 @@ body.v2 #screen-ending .ending-folder .para p {
 body.v2 #screen-letter .letter {
   width: min(980px, 72vw);
   min-height: min(78vh, 760px);
-  background: url("../assets/ui/paper.jpg") center/cover;
+  background: url("../assets/ui/letter_paper.png") center/100% 100% no-repeat;
   color: #381d16;
-  box-shadow: 0 0 0 2px #c48127, 0 0 0 5px #5a2d16, 0 0 0 7px #ecc27d, 0 18px 40px rgba(0,0,0,0.45);
-  border-radius: 2px;
-  padding: 42px 56px 36px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+  border-radius: 0;
+  padding: 64px 78px 58px;
   overflow: hidden;
 }
 body.v2 #screen-letter .folder::after { display: none; }
@@ -485,16 +485,21 @@ body.v2 .hintbar {
 }
 body.v2 .prompt { bottom: 118px; }
 body.v2 #btn-watch {
-  right: 18px; bottom: 118px; width: 132px; height: 124px;
+  right: 28px; bottom: 122px; width: 132px; height: 124px;
   padding: 0; border: 0; border-radius: 0;
-  background: url("../assets/ui/watch-hud.svg") center/contain no-repeat;
-  box-shadow: none; color: #381d16;
-  font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 22px; letter-spacing: 0.08em;
+  background: url("../assets/ui/pocket_watch.png") center 4px / 78px 96px no-repeat;
+  box-shadow: none; color: #f6efe2;
+  font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 15px; letter-spacing: 0.12em;
   position: fixed;
 }
 body.v2 #btn-watch span {
-  position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; bottom: 1px; top: auto; transform: translateX(-50%);
   pointer-events: none;
+  color: #f6efe2;
+  background: rgba(28, 12, 8, 0.72);
+  padding: 1px 8px 2px;
+  border-radius: 3px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
 }
 body.v2 #btn-watch.live { box-shadow: none; filter: drop-shadow(0 0 14px rgba(255, 214, 120, 0.75)); }
 body.v2 #btn-watch.onpast { filter: grayscale(0.35) brightness(1.05); }
@@ -745,29 +750,26 @@ body[data-screen="map"] #tutor-spot-player {
 }
 .envelope-card {
   position: absolute; left: 50%; top: 50%;
-  width: min(420px, 78vw); height: 250px;
+  width: min(520px, 82vw); height: min(500px, 72vh);
   transform: translate(-50%, -50%);
-  background:
-    linear-gradient(180deg, #f4e2b8, #e2c48a);
-  border: 2px solid #c48127;
-  box-shadow: 0 0 0 5px #5a2d16, 0 18px 40px rgba(0,0,0,0.45);
+  background: none;
+  border: 0;
+  box-shadow: none;
   cursor: pointer;
 }
-.envelope-flap {
-  position: absolute; left: 0; right: 0; top: 0; height: 118px;
-  background: linear-gradient(180deg, #edd39a, #d7b06a);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transform-origin: top center;
-  transition: transform 0.35s ease;
+.envelope-art {
+  position: absolute; inset: 0 0 36px;
+  width: 100%; height: calc(100% - 36px);
+  object-fit: contain;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
 }
-.envelope-card.open .envelope-flap { transform: rotateX(180deg); }
-.envelope-wax {
-  position: absolute; left: 50%; top: 78px; width: 78px; height: 92px;
-  transform: translateX(-50%);
-}
+.envelope-open { opacity: 0; }
+.envelope-card.open .envelope-closed { opacity: 0; }
+.envelope-card.open .envelope-open { opacity: 1; }
 .envelope-tip {
-  position: absolute; left: 0; right: 0; bottom: 18px;
-  margin: 0; text-align: center; color: #6a241c; letter-spacing: 0.12em; font-weight: 700;
+  position: absolute; left: 0; right: 0; bottom: 4px;
+  margin: 0; text-align: center; color: #f3e0b8; letter-spacing: 0.12em; font-weight: 700;
 }
 
 #end-cinema {
@@ -789,10 +791,12 @@ body[data-screen="map"] #tutor-spot-player {
 #end-cinema-actions { position: absolute; left: 0; right: 0; bottom: 36px; justify-content: center; gap: 18px; }
 body.v2 #submit-view .submit-actions button,
 #submit-view .submit-actions button {
-  min-width: 280px;
-  min-height: 84px;
-  font-size: 30px;
-  padding: 16px 36px;
+  min-width: 168px;
+  width: 168px;
+  min-height: 78px;
+  height: 78px;
+  font-size: 22px;
+  padding: 0 18px;
   letter-spacing: 0.16em;
 }
 body.v2 #end-cinema-actions button,
@@ -942,7 +946,7 @@ body.v2 #btn-fullscreen {
   margin: 0 auto 8px;
 }
 #dialog.clue-inspect .poem-vertical {
-  height: 8.4em;
+  height: auto;
   margin: 6px auto;
   letter-spacing: 0.08em;
 }
@@ -951,6 +955,15 @@ body.v2 #btn-fullscreen {
   line-height: 1.45;
   letter-spacing: 0.08em;
   font-weight: 700;
+  white-space: nowrap;
+}
+#dialog .peek-again {
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #5c4332;
 }
 #dialog.clue-inspect #dlg-buttons {
   margin-top: 6px;
@@ -1017,7 +1030,7 @@ body.dialogue-lock #btn-submit,
 body.dialogue-lock #screen-map .pin,
 body.dialogue-lock #screen-map .place-card,
 body.dialogue-lock #view {
-  cursor: not-allowed;
+  cursor: default;
 }
 body.dialogue-lock #dialog,
 body.dialogue-lock #dialog .dlg-panel,
@@ -1043,30 +1056,30 @@ body.clue-with-dialog #dialog.clue-inspect .clue-photo {
   width: 112px;
   height: 112px;
 }
-body.book-short #book.ledger .pcard.v2card { padding: 8px 10px 8px; gap: 4px; min-height: min-content; overflow: visible; }
-body.book-short #book.ledger .pcard.v2card .goldface { width: 48px; height: 48px; }
-body.book-short #book.ledger .pcard.v2card h3 { font-size: 22px; margin: 0; padding-bottom: 2px; font-weight: 700; }
-body.book-short #book.ledger .pcard.v2card .bio { -webkit-line-clamp: 4; font-size: 16px; line-height: 1.32; min-height: 0; font-weight: 700; overflow: hidden; }
-body.book-short #book.ledger .pcard.v2card .pslots { gap: 3px; margin-top: 4px; }
-body.book-short #book.ledger .pcard.v2card .slotline { font-size: 17px; font-weight: 700; }
+body.book-short #book.ledger .pcard.v2card { padding: 6px 8px 6px; gap: 3px; min-height: min-content; overflow: visible; }
+body.book-short #book.ledger .pcard.v2card .goldface { width: 40px; height: 40px; }
+body.book-short #book.ledger .pcard.v2card h3 { font-size: 18px; margin: 0; padding-bottom: 1px; font-weight: 700; }
+body.book-short #book.ledger .pcard.v2card .bio { display: block; -webkit-line-clamp: unset; font-size: 12px; line-height: 1.28; min-height: 0; font-weight: 700; overflow: visible; }
+body.book-short #book.ledger .pcard.v2card .pslots { gap: 2px; margin-top: 2px; }
+body.book-short #book.ledger .pcard.v2card .slotline { font-size: 14px; font-weight: 700; }
 body.book-short #book.ledger .pcard.v2card .slot,
 body.book-short #book.ledger .pcard.v2card .filled {
-  min-height: 26px;
-  padding: 2px 6px;
-  font-size: 17px;
+  min-height: 22px;
+  padding: 1px 6px;
+  font-size: 14px;
   font-weight: 700;
 }
-body.book-short #book.ledger .v2sheet .people-grid { gap: 8px; grid-auto-rows: min-content; height: auto; min-height: 0; align-content: start; }
+body.book-short #book.ledger .v2sheet .people-grid { gap: 6px; grid-auto-rows: min-content; height: auto; min-height: 0; align-content: start; }
 body.book-short #book.ledger .v2sheet .people-top { overflow: hidden; }
 body.book-short #book.ledger .v2sheet .colscroll { overflow: auto; }
 body.book-short #book.ledger .v2pool { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
-body.book-short #book.ledger .v2pool .chip { padding: 5px 12px; font-size: 17px; }
+body.book-short #book.ledger .v2pool .chip { padding: 8px 16px; font-size: 18px; }
 body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 
 @media (max-width: 980px) {
   body.v2 .map-layout { grid-template-columns: 1fr; }
   body.v2 .letter-ornament { transform: translate(-50%, -50%) scale(0.42); }
-  body.v2 #screen-letter .letter { width: min(980px, 92vw); padding: 28px 22px; }
+  body.v2 #screen-letter .letter { width: min(980px, 92vw); padding: 48px 52px 44px; }
   body.v2 #screen-help .controls-list li { grid-template-columns: 1fr; gap: 6px; }
   #dialog .dlg-portrait, #tutor-dialog .dlg-portrait { height: 280px; }
   #dialog .dlg-panel, #tutor-dialog .dlg-panel { padding: 28px 52px 36px 56px; }
@@ -1079,6 +1092,24 @@ body.v2.book-open .hintbar { visibility: hidden; pointer-events: none; }
 /* 教學線索剛找到時，線索框保持清楚可讀；對話結束前鎖住其他按鈕 */
 body.v2 #dialog.clue-inspect.clue-pending { z-index: 210; pointer-events: none; }
 body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
+@media (max-width: 1400px), (max-height: 800px) {
+  body.v2 #btn-watch {
+    right: 36px;
+    bottom: 112px;
+  }
+  body.v2 #screen-letter .letter {
+    width: min(900px, 84vw);
+    min-height: 0;
+    height: min(700px, calc(100vh - 36px));
+    max-height: calc(100vh - 36px);
+    padding: 40px 54px 32px;
+  }
+  body.v2 #screen-letter .lt-title { font-size: 32px; }
+  body.v2 #screen-letter .lt-date { font-size: 18px; }
+  body.v2 #screen-letter .body { font-size: 14px; line-height: 1.55; margin: 0 0 6px; }
+  body.v2 #screen-letter .waxseal { right: 22px; bottom: 78px; width: 92px; height: 110px; }
+  body.v2 #letter-body { padding-right: 56px; }
+}
 @media (max-height: 800px) {
   #dialog, #tutor-dialog { bottom: 8px; max-height: calc(100vh - 16px); }
   #dialog .dlg-panel, #tutor-dialog .dlg-panel {
@@ -1096,8 +1127,8 @@ body.v2 #dialog.clue-inspect.clue-pending .dlg-panel { pointer-events: none; }
   }
   #dialog.clue-inspect p { font-size: 22px; line-height: 1.4; }
   #dialog.clue-inspect .clue-photo { width: 112px; height: 112px; margin: 0 auto 6px; }
-  #dialog .poem-vertical, .detail .poem-vertical { height: 6.2em; margin: 2px auto; }
-  #dialog.clue-inspect .poem-vertical { height: 6.6em; margin: 4px auto; letter-spacing: 0.04em; }
+  #dialog .poem-vertical, .detail .poem-vertical { height: auto; margin: 2px auto; }
+  #dialog.clue-inspect .poem-vertical { height: auto; margin: 4px auto; letter-spacing: 0.04em; }
   #dialog .code-line, .detail .code-line { font-size: 18px; }
   #dialog.clue-inspect .code-line { font-size: 18px; line-height: 1.35; letter-spacing: 0.04em; }
   #dialog.clue-inspect #dlg-text { padding: 0; background: none; }

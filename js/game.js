@@ -597,7 +597,7 @@
       if (e.hidden && !state.revealed.has(e.id)) {
         if (!state.peeked.has(e.id)) {
           state.peeked.add(e.id);
-          openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.hiddenTag || "【黑影】", color: "#000000", colorBody: "#000000" });
+          openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.hiddenTag || "【黑影】", color: "#000000", colorBody: "#000000", hint: "可以再對話一次" });
         } else {
           state.revealed.add(e.id);
           openDialog("", e.reveal || e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.tag, color: e.color, colorBody: e.color });
@@ -606,6 +606,7 @@
         return;
       }
       if (playWhisper(e)) return;
+      if (!String(e.text || "").trim()) return;
       openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.tag || ("【" + e.name + "】"), color: e.color || "#241c16", colorBody: e.color || "#241c16" });
       save();
       return;
@@ -713,7 +714,8 @@
     if (opt.tail && !(opt.code && opt.code.lines)) body += esc(opt.tail);
     const photo = opt.image ? `<img class="clue-photo" src="${esc(opt.image)}" alt="">` : "";
     el.dlgText.innerHTML = photo + (tag ? `<span class="tag" style="color:${color}">${esc(tag)}</span> ` : "") +
-      `<span style="color:${opt.colorBody || "#261e18"}">${body}</span>`;
+      `<span style="color:${opt.colorBody || "#261e18"}">${body}</span>` +
+      (opt.hint ? `<span class="peek-again">${esc(opt.hint)}</span>` : "");
     el.dlgBtns.innerHTML = "";
     for (const b of buttons) {
       const btn = document.createElement("button");
@@ -907,7 +909,7 @@
       }
       if (c.keyword) body = body.split(esc(c.keyword)).join(`<mark>${esc(c.keyword)}</mark>`);
       const box = c.keyword
-        ? `<div class="dragbox"><p>描述裡標出的字是關鍵字。把它拖到「人物檔案」對應的格子；填錯會彈回去。</p>${kwChip(c)}</div>`
+        ? `<div class="dragbox"><p>描述裡標出的字是關鍵字，紀錄於「人物檔案」下方。</p>${kwChip(c)}</div>`
         : "";
       const big = `<img class="clue-big" src="${clueSrc(c.id)}" alt="">`;
       detail = `<div class="detail"><div class="bigicon">${big}</div><h3>${esc(c.name)}</h3><div class="where">線索 ${c.id.slice(1)}・${esc(c.place)}（${era}）・${esc(c.where)}</div><p>${body}</p>${box}</div>`;
@@ -1133,12 +1135,12 @@
       if (isV2()) return `<article class="pcard v2card" style="--c:${p.color}"><div class="phead">${face(p.name)}<div class="pinfo"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="${bioClass}"${bioTitle}>${bio}</p></div></div><div class="pslots">${fields}</div></article>`;
       return `<article class="pcard" style="--c:${p.color}"><img src="${PORTRAIT[p.name]}" alt=""><div class="body"><h3 style="color:${p.color}">${esc(p.name)}</h3><p class="${bioClass}"${bioTitle}>${bio}</p>${fields}</div></article>`;
     }).join("");
-    const web = `<div class="web"><h3>人物關係網</h3><div class="relmap">${relationshipSvg()}</div></div>`;
+    const web = `<div class="web"><h3>人物關係網</h3><div class="relmap">${relationshipSvg()}</div><p class="rel-hint">拖移關鍵字到上方正確的空格，補全人物檔案</p></div>`;
     const found = CLUES.filter((c) => c.keyword && state.clues.has(c.id));
     const pool = found.length
       ? keywordPoolHtml(found)
       : `<p class="empty">找到帶關鍵字的線索後，字會出現在這裡。</p>`;
-    if (isV2()) return `<div class="sheet people v2sheet"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar v2pool"><h3>關鍵字詞</h3><div class="pool">${pool}</div></div></div>`;
+    if (isV2()) return `<div class="sheet people v2sheet"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar v2pool kwpool"><h3>關鍵字詞</h3><div class="pool">${pool}</div></div></div>`;
     return `<div class="sheet people"><div class="people-top"><div class="colscroll"><div class="people-grid">${cards}</div></div>${web}</div><div class="poolbar"><h3>關鍵字池</h3><div class="pool">${pool}</div></div></div>`;
   }
   function lockedRow(n, head) {
@@ -1158,10 +1160,9 @@
       rel.bits.forEach((bit) => {
         sentence += typeof bit === "number" ? nameBlank(rel, bit) : esc(bit);
       });
-      if (nFilled === 2) sentence += esc(rel.more);
-      const half = nFilled === 1 ? `<span class="halfnote">亮一半</span>` : "";
+      if (nFilled >= 1) sentence += esc(rel.more);
       const relColor = personOf(rel.gaps[0]).color;
-      return `<article class="prow${nFilled === 1 ? " half" : ""}" style="color:${relColor}"><div class="pno">${n}</div><div><p style="color:${relColor}">${sentence}</p>${half}</div></article>`;
+      return `<article class="prow" style="color:${relColor}"><div class="pno">${n}</div><div><p style="color:${relColor}">${sentence}</p></div></article>`;
     }
     if (p.kind === "final") {
       if (!open) return lockedRow(n, "");
@@ -1549,6 +1550,28 @@
     if (viewSize >= size) return start + (size - viewSize) / 2;
     return Math.max(start, Math.min(pos, start + size - viewSize));
   }
+  function hudCoverPx() {
+    const viewH = window.innerHeight || 1080;
+    let cover = 156;
+    const hint = document.querySelector(".hintbar");
+    if (hint && !document.body.classList.contains("book-open")) {
+      const style = getComputedStyle(hint);
+      if (style.display !== "none" && style.visibility !== "hidden") {
+        const top = hint.getBoundingClientRect().top;
+        if (top > 0 && top < viewH) cover = Math.max(cover, Math.ceil(viewH - top + 42));
+      }
+    }
+    return cover;
+  }
+  function clampCamY(pos, start, size, viewSize, scale) {
+    const hud = hudCoverPx() / Math.max(scale, 0.001);
+    const reach = Math.max(viewSize * 0.55, viewSize - hud);
+    if (viewSize >= size + hud) return start + (size - viewSize) / 2;
+    const minY = start;
+    const maxY = start + size - reach;
+    if (maxY <= minY) return start + (size - viewSize) / 2;
+    return Math.max(minY, Math.min(pos, maxY));
+  }
   function cameraTarget() {
     const view = viewSize();
     const L = loc() || { w: view.w, h: view.h };
@@ -1559,7 +1582,7 @@
     const viewW = view.w / scale;
     const viewH = view.h / scale;
     const x = clampCamAxis(state.px - viewW / 2, bounds.x, bounds.w, viewW);
-    const y = clampCamAxis(state.py - viewH / 2, bounds.y, bounds.h, viewH);
+    const y = clampCamY(state.py - viewH / 2, bounds.y, bounds.h, viewH, scale);
     return { x, y, w: viewW, h: viewH, scale, viewW: view.w, viewH: view.h };
   }
   function followCamera(dt) {
@@ -1580,7 +1603,7 @@
     const viewW = target.viewW / camFollow.scale;
     const viewH = target.viewH / camFollow.scale;
     camFollow.x = clampCamAxis(camFollow.x, bounds.x, bounds.w, viewW);
-    camFollow.y = clampCamAxis(camFollow.y, bounds.y, bounds.h, viewH);
+    camFollow.y = clampCamY(camFollow.y, bounds.y, bounds.h, viewH, camFollow.scale || target.scale);
   }
   function camera() {
     const target = cameraTarget();
@@ -1590,7 +1613,7 @@
     const viewH = target.viewH / scale;
     const bounds = cameraBounds();
     const x = clampCamAxis(camFollow.x, bounds.x, bounds.w, viewW);
-    const y = clampCamAxis(camFollow.y, bounds.y, bounds.h, viewH);
+    const y = clampCamY(camFollow.y, bounds.y, bounds.h, viewH, scale);
     return { x, y, w: viewW, h: viewH, scale, viewW: target.viewW, viewH: target.viewH };
   }
 
@@ -1626,7 +1649,7 @@
     const ents = ENTITIES.filter((item) => showItem(item, mode));
     for (const e of ents) drawEntity(e, e === near && canTouch(e));
     if (mode === "present") drawPlayer();
-    for (const e of ents) drawLabel(e, e === near && canTouch(e));
+    drawLabels(ents, near);
     for (const e of ents) if (e.clueId) drawClueMark(e, e._mw || 48, e._mh || 48);
     if (mode === "present" && !state.past) {
       for (const w of L.watches || []) drawWatchIcon(w, false);
@@ -1947,7 +1970,7 @@
   function drawSilhouette(e) {
     const img = spriteFor(e);
     if (imgReady(img)) {
-      const h = (state.revealed.has(e.id) ? 58 : 84) * CHAR_SCALE;
+      const h = 60 * CHAR_SCALE;
       const w = h * img.width / img.height;
       ctx.save();
       ctx.translate(e.x, e.y);
@@ -2048,18 +2071,74 @@
     }
     ctx.restore();
   }
-  function drawLabel(e, hot) {
-    const show = hot || e.kind === "person" || e.kind === "talk" || e.kind === "note" || e.kind === "mark" || e.kind === "silhouette";
-    if (!show) return;
-    const text = displayName(e);
-    const fontPx = Math.round(13 * CHAR_SCALE);
+  function labelWanted(e, hot) {
+    return hot || e.kind === "person" || e.kind === "talk" || e.kind === "note" || e.kind === "mark" || e.kind === "silhouette";
+  }
+  function drawLabels(ents, near) {
+    const fontPx = Math.round(10 * CHAR_SCALE);
+    const padX = 3 * CHAR_SCALE;
+    const boxH = 13 * CHAR_SCALE;
     ctx.font = fontPx + "px 'WenQuanYi Micro Hei', sans-serif";
-    const w = ctx.measureText(text).width;
-    const labelTop = e.y + 16 * CHAR_SCALE;
-    ctx.fillStyle = hot ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.78)";
-    ctx.fillRect(e.x - w / 2 - 4 * CHAR_SCALE, labelTop, w + 8 * CHAR_SCALE, 16 * CHAR_SCALE);
-    ctx.fillStyle = "#2a2118";
-    ctx.fillText(text, e.x - w / 2, labelTop + 12 * CHAR_SCALE);
+    const cam = camera();
+    const canvasRect = canvas.getBoundingClientRect();
+    const hint = document.querySelector(".hintbar");
+    const hintTop = hint && hint.getBoundingClientRect().height
+      ? hint.getBoundingClientRect().top
+      : canvasRect.bottom - 112;
+    const items = [];
+    for (const e of ents) {
+      const hot = e === near && canTouch(e);
+      if (!labelWanted(e, hot)) continue;
+      const text = displayName(e);
+      const w = ctx.measureText(text).width + padX * 2;
+      const below = e.y + 14 * CHAR_SCALE;
+      const head = e.y - ((e.sit ? 52 : 64) * (e.scale || 1) * CHAR_SCALE);
+      let y = below;
+      const screenBottom = canvasRect.top + (below + boxH - cam.y) * cam.scale;
+      if (screenBottom > hintTop - 8) y = head - boxH - 4 * CHAR_SCALE;
+      items.push({
+        e, hot, text,
+        x: e.x - w / 2,
+        y,
+        w, h: boxH,
+      });
+    }
+    for (let pass = 0; pass < 12; pass++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i];
+          const b = items[j];
+          const overlapX = a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x;
+          const overlapY = a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
+          if (!overlapX || !overlapY) continue;
+          const pushX = (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + 4) / 2;
+          if (a.e.x <= b.e.x) {
+            a.x -= pushX;
+            b.x += pushX;
+          } else {
+            a.x += pushX;
+            b.x -= pushX;
+          }
+          if (Math.abs(a.y - b.y) < boxH) {
+            if (a.e.y <= b.e.y) b.y += boxH + 3;
+            else a.y += boxH + 3;
+          }
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    for (const item of items) {
+      const minX = cam.x + 4;
+      const maxX = cam.x + cam.w - item.w - 4;
+      item.x = Math.max(minX, Math.min(item.x, maxX));
+      ctx.fillStyle = item.hot ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.78)";
+      ctx.fillRect(item.x, item.y, item.w, item.h);
+      ctx.fillStyle = "#2a2118";
+      ctx.font = fontPx + "px 'WenQuanYi Micro Hei', sans-serif";
+      ctx.fillText(item.text, item.x + padX, item.y + 10 * CHAR_SCALE);
+    }
   }
   function drawRange(w, strong) {
     const pulse = 0.5 + 0.5 * Math.sin(time * 2.4);
@@ -2352,7 +2431,7 @@
     window.addEventListener("keydown", (ev) => {
       if (!dialogueVisible()) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (ev.code === "Space" || ev.code === "Enter") {
+      if (ev.code === "Space" || ev.code === "Enter" || ev.code === "KeyF") {
         block(ev);
         if (!ev.repeat) advanceOpenDialogue();
         return;
@@ -2805,9 +2884,10 @@
     ok(document.querySelector("#screen-help .controls-list").textContent.indexOf("空白鍵") >= 0, "tutorial lists the watch");
     ok(document.querySelector("#screen-help").textContent.indexOf("全都熟悉了") >= 0, "tutorial leads to the map");
     const t14 = clueById("T14");
-    ok(t14.text === "刑場的草叢裡找到的名條，沾了血，有兩個彈孔。執行紀錄寫著蓄意殺人報復，執行「槍決」。", "T14 keeps the original hint");
+    ok(t14.text === "林阿土從刑場的草叢裡找到的染血名條，夾在秀蘭的照片後面，名條寫著，執行「槍決」。", "T14 keeps the playtest hint");
+    ok(t14.where === "阿土倉庫裡", "T14 place is 阿土倉庫裡");
     const t15 = clueById("T15");
-    ok(t14.keyword === "槍決" && t15.keyword === "槍決", "T14 and T15 share the 槍決 keyword");
+    ok(t14.keyword === "槍決" && t15.keyword === "死刑", "T15 ending keyword is 死刑");
     ok(CLUES.every((c) => c.keyword !== "同日槍決"), "同日槍決 is no longer a keyword");
     ok(PARAS.every((p) => String(p.text || "").indexOf("同日槍決") < 0), "story text no longer names 同日槍決 as a keyword");
     state.clues.add("T14");
@@ -2815,10 +2895,12 @@
     openBook("people");
     const gunChips = [...document.querySelectorAll("#book .v2pool .chip, #book .pool .chip")].filter((n) => n.textContent === "槍決");
     ok(gunChips.length === 1, "keyword pool shows one 槍決 chip (" + gunChips.length + ")");
+    const deathChips = [...document.querySelectorAll("#book .v2pool .chip, #book .pool .chip")].filter((n) => n.textContent === "死刑");
+    ok(deathChips.length === 1, "keyword pool shows one 死刑 chip (" + deathChips.length + ")");
     tryKeyword("槍決", "林秀蘭", "結局", null);
     ok(state.slots.has(slotKey("林秀蘭", "結局")), "槍決 fills 林秀蘭 結局");
-    tryKeyword("槍決", "張志明", "結局", null);
-    ok(state.slots.has(slotKey("張志明", "結局")), "槍決 fills 張志明 結局");
+    tryKeyword("死刑", "張志明", "結局", null);
+    ok(state.slots.has(slotKey("張志明", "結局")), "死刑 fills 張志明 結局");
     openBook("people");
     ok([...document.querySelectorAll("#book .bio")].every((n) => n.textContent.trim() === "？？？"), "roles stay hidden until 職業 is filled");
     const t20 = clueById("T20");

@@ -98,8 +98,8 @@ body.v2 .sidebtns #btn-book { background: linear-gradient(180deg, #a9372a, #8827
 body.v2 .hintbar { background: rgba(36,12,8,0.82); color: #f0d9a8; border-top: 1px solid #c99a4e; bottom: 54px; }
 body.v2 .prompt { background: rgba(36,12,8,0.88); color: var(--v2-cream); border: 1px solid #c99a4e; }
 body.v2 #btn-watch {
-  background: url("../assets/ui/watch.png") center/cover no-repeat, radial-gradient(circle at 40% 35%, #fff2c6, #e0b25e 60%, #8a5a22);
-  color: var(--v2-ink); border: 2px solid #5a2d16; box-shadow: 0 0 0 3px #c99a4e, 0 6px 16px rgba(0,0,0,0.5); font-weight: 700;
+  background: url("../assets/ui/pocket_watch.png") center 4px / 78px 96px no-repeat;
+  color: var(--v2-cream); border: 0; box-shadow: none; font-weight: 700;
 }
 body.v2 #btn-watch.live { box-shadow: 0 0 0 3px #c99a4e, 0 0 22px 8px rgba(255, 214, 120, 0.65); }
 body.v2 #btn-watch.onpast { filter: grayscale(0.7) brightness(1.1); }
@@ -245,7 +245,7 @@ body.v2 #book.ledger #btn-submit { right: 26px; bottom: 22px; font-size: 22px; p
 body.v2 .v2sheet .people-top { grid-template-columns: 1.6fr 1fr; gap: 14px; min-height: 0; overflow: hidden; }
 body.v2 .v2sheet .people-grid { gap: 12px; grid-auto-rows: minmax(min-content, 1fr); height: auto; min-height: 100%; align-content: stretch; }
 body.v2 .v2sheet .colscroll { padding: 4px; min-height: 0; overflow: auto; }
-body.v2 .pcard.v2card { display: flex; flex-direction: column; gap: 6px; min-height: min-content; padding: 12px 12px 10px; position: relative; overflow: hidden;
+body.v2 .pcard.v2card { display: flex; flex-direction: column; gap: 6px; min-height: min-content; padding: 12px 12px 10px; position: relative; overflow: visible;
   background: url("../assets/ui/paper.jpg") center/cover; border: 2px solid #c99a4e; border-radius: 6px;
   box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, 0 6px 14px rgba(0,0,0,0.5); }
 body.v2 .pcard.v2card::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(160,110,50,0.55); border-radius: 3px; pointer-events: none;
@@ -254,7 +254,7 @@ body.v2 .pcard.v2card::after { content: ""; position: absolute; inset: 5px; bord
 body.v2 .pcard.v2card .phead { display: flex; gap: 10px; align-items: center; }
 body.v2 .pcard.v2card .pinfo { min-width: 0; }
 body.v2 .pcard.v2card h3 { font-size: 28px; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(160,110,50,0.6); font-weight: 700; }
-body.v2 .pcard.v2card .bio { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 18px; line-height: 1.35; min-height: 0; color: #3a2418; font-weight: 700; }
+body.v2 .pcard.v2card .bio { margin: 0; display: block; overflow: visible; font-size: 14px; line-height: 1.35; min-height: 0; color: #3a2418; font-weight: 700; }
 body.v2 .pcard.v2card .bio-hidden { letter-spacing: 0.28em; color: #5c4332; font-size: 20px; font-weight: 700; filter: blur(0.2px); }
 body.v2 .pcard.v2card .pslots { display: flex; flex-direction: column; gap: 6px; margin-top: auto; flex: none; }
 body.v2 .pcard.v2card .slotline { grid-template-columns: 3em 1fr; margin: 0; font-size: 20px; font-weight: 700; }
@@ -302,4 +302,48 @@ body.v2 .v2dial .lampbooks { display: block; width: 100%; min-height: 0; flex: 1
 body.v2 .v2dial .lampbooks { flex: none; height: auto; aspect-ratio: 238 / 149; object-fit: cover; margin-top: auto; }
 body.v2 .v2dial .clockdial { width: min(176px, 100%, 24vh); }
 @media (min-height: 900px) { body.v2 .v2dial .clockdial { width: min(220px, 100%); } }
-body.v2 #book.ledger .bookmap { padding-bottom: 64px; }
+body.v2 #book.ledger .bookmap {
+  padding-bottom: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+body.v2 #book.ledger .bookmap-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px 24px 28px;
+  box-sizing: border-box;
+}
+body.v2 #book.ledger .bookmap-frame .town-fit {
+  width: min(92cqw, calc(86cqh * 1344 / 756));
+}
+body.v2 .v2pool.kwpool { align-items: center; min-height: 148px; }
+body.v2 .v2pool.kwpool .pool {
+  display: grid;
+  grid-template-columns: repeat(6, max-content);
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: row;
+  align-content: center;
+  justify-content: start;
+  gap: 8px 10px;
+  overflow: visible;
+  max-width: calc(100% - 8px);
+}
+body.v2 .v2pool.kwpool .chip {
+  flex: none;
+  white-space: nowrap;
+}
+body.v2 .web .rel-hint {
+  margin: 6px 4px 0;
+  color: #e7d3aa;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  font-weight: 500;
+}

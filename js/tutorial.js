@@ -519,10 +519,38 @@
       && rect.left + rect.width > 0 && rect.top + rect.height > 0;
   }
 
+  function tutorTalking() {
+    const dlg = document.getElementById("tutor-dialog");
+    const gameDlg = document.getElementById("dialog");
+    return !!((dlg && !dlg.classList.contains("hidden")) || (gameDlg && !gameDlg.classList.contains("hidden")));
+  }
+
+  function playerGuideRect() {
+    const d = demo();
+    const g = game();
+    if (!d || !g || !d.worldToScreen) return null;
+    const player = d.worldToScreen(g.px, g.py);
+    if (!player || !isFinite(player.x) || !isFinite(player.y)) return null;
+    const cs = d.charScale || 1.5;
+    const scale = player.scale || 1;
+    const height = 68 * cs * scale;
+    const width = 40 * cs * scale;
+    return {
+      left: player.x - width / 2,
+      top: player.y - height + 12 * cs * scale,
+      width: width,
+      height: height,
+      x: player.x,
+      y: player.y,
+      scale: scale,
+    };
+  }
+
   function pointClue() {
     const d = demo();
     const g = game();
     if (!d || !g || !d.worldToScreen) return;
+    if (tutorTalking()) { clearSpot(); return; }
     const clue = firstSugarClue();
     if (!clue) return;
     state.clueId = clue.id;
@@ -531,7 +559,7 @@
     if (!rect) return;
     showRoot(true);
     ui.mask.classList.remove("solid");
-    const player = d.worldToScreen(g.px, g.py);
+    const player = playerGuideRect();
     placeArrow(rect.x, rect.y - rect.height / 2 - 8);
     if (clueOnScreen(rect)) {
       placeSpot({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, 8);
@@ -539,9 +567,8 @@
       hideBox(ui.spot);
       ui.root.classList.remove("spot-cut");
     }
-    if (player && isFinite(player.x) && isFinite(player.y)) {
-      const cs = (d && d.charScale) || 1.5;
-      placePlayer({ left: player.x - 26 * cs, top: player.y - 42 * cs, width: 52 * cs, height: 70 * cs }, 10);
+    if (player) {
+      placePlayer(player, 8);
       showDragArrow(
         { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
         { left: rect.x - 8, top: rect.y - 8, width: 16, height: 16 }
@@ -575,12 +602,12 @@
     const g = game();
     const step = state.step;
     if (step === "find-clue") {
-      if (!g || g.book || g.screen === "map" || g.dialog) return;
+      if (!g || g.book || g.screen === "map" || g.dialog || tutorTalking()) { clearSpot(); return; }
       pointClue();
       return;
     }
-    if (step === "walk-watch") {
-      if (!g || g.book || g.screen === "map" || g.dialog) return;
+    if (step === "walk-watch" || step === "place-watch") {
+      if (!g || g.book || g.screen === "map" || g.dialog || tutorTalking()) { clearSpot(); return; }
       pointWatch();
       return;
     }
@@ -949,20 +976,24 @@
 
   function pointWatch() {
     const d = demo();
+    if (!d || !d.worldToScreen) return;
+    if (tutorTalking()) { clearSpot(); return; }
     const w = d.LOCS.sugar.watches[0];
     const pos = d.worldToScreen(w.x, w.y);
-    const g = game();
-    const player = d.worldToScreen(g.px, g.py);
+    const player = playerGuideRect();
+    const scale = (pos && pos.scale) || 1;
+    const radius = 52 * scale;
     showRoot(true);
     ui.mask.classList.remove("solid");
-    placeSpot({ left: pos.x - 30, top: pos.y - 30, width: 60, height: 60 }, 10);
-    const cs = (d && d.charScale) || 1.5;
-    placePlayer({ left: player.x - 26 * cs, top: player.y - 42 * cs, width: 52 * cs, height: 70 * cs }, 10);
-    placeArrow(pos.x, pos.y - 40);
-    showDragArrow(
-      { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
-      { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
-    );
+    placeSpot({ left: pos.x - radius, top: pos.y - radius, width: radius * 2, height: radius * 2 }, 10);
+    if (player) placePlayer(player, 8);
+    placeArrow(pos.x, pos.y - radius - 8);
+    if (player) {
+      showDragArrow(
+        { left: player.x - 8, top: player.y - 8, width: 16, height: 16 },
+        { left: pos.x - 8, top: pos.y - 8, width: 16, height: 16 }
+      );
+    }
     state.lock = null;
   }
 
@@ -1280,9 +1311,12 @@
     if (!state.active || state.done) return;
     const g = game();
     if (!g) return;
-    const overlayOpen = !!(g.book || g.screen === "map" || g.dialog);
+    const overlayOpen = !!(g.book || g.screen === "map" || g.dialog || tutorTalking());
     if (overlayOpen || (state.step !== "find-clue" && state.step !== "walk-watch" && state.step !== "place-watch")) {
       hideBox(ui.spotPlayer);
+    }
+    if (overlayOpen && (state.step === "find-clue" || state.step === "walk-watch" || state.step === "place-watch")) {
+      clearSpot();
     }
     if (state.step === "find-clue" && !overlayOpen) pointClue();
     if ((state.step === "bag" || state.step === "bag-pick") && g.book) refreshBookSpot();
@@ -1297,6 +1331,7 @@
       pointWatch();
       if (atWatch()) askPlaceWatch();
     }
+    if (state.step === "place-watch" && !overlayOpen) pointWatch();
     if (state.step === "explore" || state.step === "qe") sugarClearTalk();
     requestAnimationFrame(tick);
   }
