@@ -309,7 +309,7 @@ body[data-screen="play"] #view { display: block; }
 }
 #dialog .dlg-panel { pointer-events: auto; }
 #dialog .who { color: #f3e0b0; letter-spacing: 0.16em; font-size: 16px; }
-#dialog p { white-space: pre-wrap; line-height: 1.55; margin: 4px 0 10px; color: #261e18; font-size: 26px; background: none; }
+#dialog p { white-space: pre-wrap; line-height: 1.55; margin: 4px 0 10px; color: #261e18; font-size: 26px; font-weight: 700; background: none; }
 #dialog .clue-photo {
   display: block;
   width: 156px;
@@ -728,6 +728,16 @@ img[src=""], img:not([src]) { display: none !important; }
 }
 #submit-view h2 { margin: 0 0 12px; letter-spacing: 0.16em; }
 #submit-view p { line-height: 1.75; margin: 0 0 12px; font-size: 18px; }
+#submit-view .submit-notice {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  color: #6a241c;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  border-bottom: 1px solid rgba(138, 90, 34, 0.35);
+}
 #submit-view .blankline { min-height: 1.6em; margin: 0 0 14px; }
 
 @media (max-width: 820px) {

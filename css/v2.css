@@ -253,16 +253,17 @@ body.v2 .pcard.v2card::after { content: ""; position: absolute; inset: 5px; bord
     radial-gradient(circle at 0 100%, #c99a4e 0 4px, transparent 5px), radial-gradient(circle at 100% 100%, #c99a4e 0 4px, transparent 5px); }
 body.v2 .pcard.v2card .phead { display: flex; gap: 10px; align-items: center; }
 body.v2 .pcard.v2card .pinfo { min-width: 0; }
-body.v2 .pcard.v2card h3 { font-size: 24px; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(160,110,50,0.6); }
-body.v2 .pcard.v2card .bio { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 15px; line-height: 1.35; min-height: 4.05em; color: #4b3424; }
-body.v2 .pcard.v2card .bio-hidden { letter-spacing: 0.28em; color: #5c4332; font-size: 18px; filter: blur(0.2px); }
-body.v2 .pcard.v2card .pslots { display: flex; flex-direction: column; gap: 5px; margin-top: auto; flex: none; }
-body.v2 .pcard.v2card .slotline { grid-template-columns: 2.8em 1fr; margin: 0; font-size: 16px; }
+body.v2 .pcard.v2card h3 { font-size: 28px; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(160,110,50,0.6); font-weight: 700; }
+body.v2 .pcard.v2card .bio { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 18px; line-height: 1.35; min-height: 0; color: #3a2418; font-weight: 700; }
+body.v2 .pcard.v2card .bio-hidden { letter-spacing: 0.28em; color: #5c4332; font-size: 20px; font-weight: 700; filter: blur(0.2px); }
+body.v2 .pcard.v2card .pslots { display: flex; flex-direction: column; gap: 6px; margin-top: auto; flex: none; }
+body.v2 .pcard.v2card .slotline { grid-template-columns: 3em 1fr; margin: 0; font-size: 20px; font-weight: 700; }
 body.v2 .pcard.v2card .slotline > span { color: #3a2418; font-weight: 700; }
-body.v2 .pcard.v2card .slot { min-height: 32px; padding: 4px 8px; font-size: 15px; background: rgba(255,250,235,0.55); border: 1px dashed #a4834f; border-radius: 3px; color: #8a7360; text-align: center; }
+body.v2 .pcard.v2card .slot { min-height: 36px; padding: 5px 8px; font-size: 18px; font-weight: 700; background: rgba(255,250,235,0.55); border: 1px dashed #a4834f; border-radius: 3px; color: #6a5340; text-align: center; }
+body.v2 .pcard.v2card .filled { font-size: 20px; font-weight: 700; }
 body.v2 .web { background: linear-gradient(180deg, #3a1a10, #1f0d08); border: 2px solid #c99a4e; border-radius: 6px;
   box-shadow: 0 0 0 1px #5a2d16, 0 0 0 4px #2a120c, 0 0 0 5px #b88a40, inset 0 0 40px rgba(0,0,0,0.6); padding: 10px; margin: 4px; min-height: 0; overflow: hidden; }
-body.v2 .web h3 { text-align: center; color: var(--v2-gold); font-size: 20px; letter-spacing: 0.2em; font-weight: 700; margin: 2px 0 4px; }
+body.v2 .web h3 { text-align: center; color: var(--v2-gold); font-size: 24px; letter-spacing: 0.2em; font-weight: 700; margin: 2px 0 4px; }
 body.v2 .web .edge-line { stroke: #b8873e; stroke-width: 1.8; }
 
 /* ---- 劇情 ---- */

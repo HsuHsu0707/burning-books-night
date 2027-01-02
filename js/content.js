@@ -439,7 +439,13 @@
   ]);
 
 
+  const WHISPER = [
+    "你聽說了沒？那年糖廠出事，是陳老師把阿土從機器旁拉出來的。",
+    "老師救人有膽識，讀書會也帶得這樣好。",
+    "師母同樣出色，待人厚道，一點也不比老師差。",
+  ];
+
   root.DOUNAN = {
-    PEOPLE, CLUES, RELS, PARAS, BIG_HEAD, BIG_TAIL, LETTER, LOCS, PROPS, ENTITIES, slotName,
+    PEOPLE, CLUES, RELS, PARAS, BIG_HEAD, BIG_TAIL, LETTER, LOCS, PROPS, ENTITIES, slotName, WHISPER,
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,6 +1,6 @@
 (function () {
   const world = window.DOUNAN;
-  const { CLUES, PARAS, RELS, PEOPLE, LETTER, BIG_HEAD, BIG_TAIL, slotName } = world;
+  const { CLUES, PARAS, RELS, PEOPLE, LETTER, BIG_HEAD, BIG_TAIL, slotName, WHISPER } = world;
   const LOCS = world.LOCS;
   const PROPS = world.PROPS;
   const ENTITIES = world.ENTITIES;
@@ -40,6 +40,7 @@
     locName: document.getElementById("loc-name"),
     locEra: document.getElementById("loc-era"),
     locGoal: document.getElementById("loc-goal"),
+    locClues: document.getElementById("loc-clues"),
     hudPct: document.getElementById("hud-pct"),
     hudClues: document.getElementById("hud-clues"),
     hudBar: document.getElementById("hud-bar"),
@@ -82,6 +83,7 @@
     taughtRim: false,
     endingSeen: false,
     rimTold: false,
+    heardWhisper: false,
   };
   const camFollow = { x: 0, y: 0, scale: 1, ready: false, loc: null };
 
@@ -245,6 +247,7 @@
         coachSeen: state.coachSeen,
         taughtRim: state.taughtRim,
         endingSeen: state.endingSeen,
+        heardWhisper: state.heardWhisper,
       }));
     } catch (err) { /* private mode */ }
   }
@@ -266,6 +269,7 @@
       state.coachSeen = !!data.coachSeen;
       state.taughtRim = !!data.taughtRim;
       state.endingSeen = !!data.endingSeen;
+      state.heardWhisper = !!data.heardWhisper;
       finalParaTold = paraOpen(PARAS[PARAS.length - 1]);
     } catch (err) { /* ignore broken save */ }
   }
@@ -313,6 +317,21 @@
       pumpToast();
     }, notice ? 2800 : 2200);
     toastBusy = true;
+  }
+  function toastSoon(msg) {
+    if (toastBusy) {
+      toastQueue.push({ msg: msg, notice: null });
+      return;
+    }
+    toast(msg);
+  }
+  function locCluesDone(id) {
+    const list = CLUES.filter((c) => c.loc === id);
+    return list.length > 0 && list.every((c) => state.clues.has(c.id));
+  }
+  function noteAreaAndFull(beforePct, locId, wasLocDone) {
+    if (locId && !wasLocDone && locCluesDone(locId)) toastSoon("該區域已經全部調查完成");
+    if (beforePct < 100 && percent() >= 100) toastSoon("調查完畢，可以前往繳交了");
   }
   function toastPara(no) {
     const n = String(no).padStart(2, "0");
@@ -586,6 +605,7 @@
         save();
         return;
       }
+      if (playWhisper(e)) return;
       openDialog("", e.text, [{ label: "關閉", primary: true, act: closeDialog }], { tag: e.tag || ("【" + e.name + "】"), color: e.color || "#241c16", colorBody: e.color || "#241c16" });
       save();
       return;
@@ -593,10 +613,13 @@
     const c = clueById(e.clueId);
     const first = c && !state.clues.has(c.id);
     const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
+    const beforePct = percent();
+    const wasLocDone = c ? locCluesDone(c.loc) : true;
     if (c) state.clues.add(c.id);
     if (c) showClue(c, first);
     else openDialog("", "", [{ label: "關閉", primary: true, act: closeDialog }], { tag: "【" + e.name + "】", color: "#404040" });
     if (c && first) noteFinalPara(wasFinal);
+    if (c && first) noteAreaAndFull(beforePct, c.loc, wasLocDone);
     save();
   }
 
@@ -626,6 +649,28 @@
     if (window.BBNTutorial) window.BBNTutorial.onClue(c, first);
   }
 
+  function playLines(who, lines, opt) {
+    let i = 0;
+    const show = function () {
+      const last = i === lines.length - 1;
+      const buttons = last
+        ? [{ label: "關閉", primary: true, act: closeDialog }]
+        : [{ label: "繼續", primary: true, act: function () { i += 1; show(); } }];
+      openDialog(who, lines[i], buttons, opt);
+    };
+    show();
+  }
+  function playWhisper(e) {
+    if (!e || (e.id !== "mb-a" && e.id !== "mb-b")) return false;
+    if (state.loc !== "dorm" || state.past !== "read") return false;
+    if (!visibleEntities().some((item) => item.id === e.id)) return false;
+    if (!WHISPER || !WHISPER.length) return false;
+    if (state.heardWhisper) return false;
+    state.heardWhisper = true;
+    playLines("", WHISPER, { tag: e.tag || "【讀書會成員】", color: e.color || "#404040", colorBody: "#241c16" });
+    save();
+    return true;
+  }
   function talkShimu() {
     state.seen.add("shimu");
     const lines = ["偵探先生，我想知道我先生與那段時間到底發生了甚麼，能幫我還原歷史真相嗎？"];
@@ -981,8 +1026,8 @@
     const placed = [];
     const nameOrder = ["陳清源", "張志明", "林阿土", "李文雄", "李文惠", "林秀蘭"];
     for (const name of nameOrder) {
-      const w = Math.ceil(measureLabel(name, 14, 700)) + 4;
-      const h = 18;
+      const w = Math.ceil(measureLabel(name, 20, 700)) + 6;
+      const h = 24;
       const [cx, cy] = pos[name];
       let best = null;
       let bestScore = -Infinity;
@@ -1009,7 +1054,7 @@
     for (const seg of segments) {
       const rel = seg.rel;
       const shown = relReady(rel) ? rel.id : "?";
-      const boxSize = { w: Math.ceil(measureLabel(rel.id, 13, 700)) + 8, h: 20 };
+      const boxSize = { w: Math.ceil(measureLabel(rel.id, 18, 700)) + 10, h: 26 };
       const pref = ((seg.mx - centroid.x) * seg.nx + (seg.my - centroid.y) * seg.ny) >= 0 ? 1 : -1;
       let best = null;
       let bestScore = -Infinity;
@@ -1029,8 +1074,8 @@
         }
       }
       badges.push(best);
-      if (isV2() && shown === "?") badgeSvg += `<circle class="edge-q" cx="${best.cx.toFixed(1)}" cy="${best.cy.toFixed(1)}" r="9" fill="#2a140c" stroke="#d9a24a" stroke-width="1.4" pointer-events="none"/><text x="${best.cx.toFixed(1)}" y="${best.cy.toFixed(1)}" fill="#ecc27d" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none">?</text>`;
-      else badgeSvg += textEl("edge-word", best.cx, best.cy, shown, "#3a2a1c", 13);
+      if (isV2() && shown === "?") badgeSvg += `<circle class="edge-q" cx="${best.cx.toFixed(1)}" cy="${best.cy.toFixed(1)}" r="12" fill="#2a140c" stroke="#d9a24a" stroke-width="1.6" pointer-events="none"/><text x="${best.cx.toFixed(1)}" y="${best.cy.toFixed(1)}" fill="#ecc27d" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none">?</text>`;
+      else badgeSvg += textEl("edge-word", best.cx, best.cy, shown, "#3a2a1c", 18);
     }
     const lines = segments.map((seg) => `<line class="edge-line" data-rel="${esc(seg.rel.id)}" x1="${seg.x1.toFixed(1)}" y1="${seg.y1.toFixed(1)}" x2="${seg.x2.toFixed(1)}" y2="${seg.y2.toFixed(1)}" stroke="#b08968" stroke-width="1.6" pointer-events="none"/>`).join("");
     const dots = PEOPLE.map((p) => {
@@ -1038,10 +1083,10 @@
       const nb = nameBoxes[p.name];
       if (isV2()) return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R + 3}" fill="#f3e2bd" stroke="url(#nodegold)" stroke-width="4" pointer-events="none"/>` +
         `<image href="${PORTRAIT[p.name]}" x="${x - R}" y="${y - R}" width="${R * 2}" height="${R * 2}" clip-path="url(#face)" preserveAspectRatio="xMidYMin slice" pointer-events="none"/>` +
-        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 14);
+        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 20);
       return `<circle class="node-ring" cx="${x}" cy="${y}" r="${R}" fill="#fffaf2" stroke="${p.color}" stroke-width="2.4" pointer-events="none"/>` +
         `<image href="${PORTRAIT[p.name]}" x="${x - 15}" y="${y - 15}" width="30" height="30" clip-path="url(#face)" pointer-events="none"/>` +
-        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 14);
+        textEl("node-name", nb.cx, nb.cy, p.name, p.color, 20);
     }).join("");
     return `<svg viewBox="0 0 ${VBW} ${VBH}" font-family="WenQuanYi Micro Hei, PingFang TC, Microsoft JhengHei, sans-serif"><defs><linearGradient id="nodegold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset="0.5" stop-color="#d9a24a"/><stop offset="1" stop-color="#8a5a22"/></linearGradient><clipPath id="face" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>${lines}${dots}${badgeSvg}</svg>`;
   }
@@ -1200,7 +1245,9 @@
     ]);
   }
   function showSubmit() {
-    el.submitBody.innerHTML = PARAS.map((p) => {
+    const early = percent() < 100 || state.clues.size < CLUES.length;
+    const notice = early ? `<p class="submit-notice">調查似乎還不夠……</p>` : "";
+    el.submitBody.innerHTML = notice + PARAS.map((p) => {
       const text = paraPlain(p);
       return text ? `<p>${esc(text)}</p>` : `<p class="blankline"></p>`;
     }).join("");
@@ -1301,10 +1348,12 @@
       return;
     }
     const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
+    const beforePct = percent();
     state.slots.add(slotKey(person, field));
     state.picked = null;
     toastPara(c.para);
     noteFinalPara(wasFinal);
+    noteAreaAndFull(beforePct);
     save();
     withScroll(renderBook);
     if (window.BBNTutorial) window.BBNTutorial.onKeyword(person, field);
@@ -1319,10 +1368,12 @@
     const gaps = relGaps(rel);
     const wasReady = relReady(rel);
     const wasFinal = paraOpen(PARAS[PARAS.length - 1]);
+    const beforePct = percent();
     gaps[gap] = name;
     state.picked = null;
     if (!wasReady && relReady(rel)) toastPara(rel.para);
     noteFinalPara(wasFinal);
+    noteAreaAndFull(beforePct);
     save();
     withScroll(renderBook);
     if (window.BBNTutorial) window.BBNTutorial.onName(rel.id);
@@ -2089,6 +2140,11 @@
     const found = list.filter((c) => state.clues.has(c.id)).length;
     return "線索 " + found + "/" + list.length;
   }
+  function areaClueLabel() {
+    const list = CLUES.filter((c) => c.loc === state.loc);
+    const found = list.filter((c) => state.clues.has(c.id)).length;
+    return "本區線索 " + found + "/" + list.length;
+  }
   function syncHud() {
     if (state.screen !== "play") return;
     const L = loc();
@@ -2099,6 +2155,7 @@
       el.locEraBadge.classList.toggle("past", !!state.past);
     }
     if (el.hudClues) el.hudClues.textContent = locClueCount();
+    if (el.locClues) el.locClues.textContent = areaClueLabel();
     el.locEra.classList.toggle("past", !!state.past);
     el.locGoal.textContent = "";
     const pc = percent();
